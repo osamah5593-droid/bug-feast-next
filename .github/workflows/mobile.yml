@@ -25,10 +25,12 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: BugFeast-Android
-          path: build/BugFeast.apk
+          path: |
+            build/BugFeast.apk
+            build/BugFeast-Xcode.zip
           if-no-files-found: error
   ios:
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
@@ -42,7 +44,7 @@ jobs:
           if-no-files-found: error
   preview:
     if: contains(github.event.head_commit.message, '[preview]') && github.ref == 'refs/heads/main'
-    needs: [android, ios]
+    needs: android
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -55,7 +57,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "mobile-${GITHUB_RUN_NUMBER}" downloads/BugFeast.apk downloads/BugFeast-iOS.zip \
+          gh release create "mobile-${GITHUB_RUN_NUMBER}" downloads/BugFeast.apk downloads/BugFeast-Xcode.zip \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
             --title "Bug Feast • Mobile test ${GITHUB_RUN_NUMBER}" \
-            --notes "English native Android and iPhone builds. The Android APK uses a development signature. The iOS ZIP contains the Xcode project and an unsigned build. Select your own Apple team and sign in Xcode before installing on an iPhone. No store submission."
+            --notes "English native Android and iPhone builds. The Android APK uses a development signature. BugFeast-Xcode.zip contains the iPhone project. A separate unsigned IPA package is attached after the macOS build succeeds. Select your own Apple team and sign in Xcode before installing on an iPhone. No store submission."
+
+  attach-ios:
+    needs: [preview, ios]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: BugFeast-iOS
+          path: downloads
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "mobile-${GITHUB_RUN_NUMBER}" downloads/BugFeast-iOS.zip --repo "$GITHUB_REPOSITORY"

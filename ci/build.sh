@@ -45,8 +45,7 @@ if [[ "$1" == android ]]; then
   ln -sf "$EDITOR" "$OUT/godot"
   npm test 2>&1 | tee "$OUT/test.log"
   if grep -q "SCRIPT ERROR" "$OUT/test.log"; then exit 1; fi
-  ls -lah "$TEMPLATES"
-  "$EDITOR" --verbose --headless --path mobile --export-release Android "$OUT/unsigned.apk"
+  "$EDITOR" --headless --path mobile --export-release Android "$OUT/unsigned.apk"
   BT=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | grep -E '/[0-9]+[.][0-9]+[.][0-9]+$' | sort -V | tail -1)
   "$BT/zipalign" -f -P 16 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
   KS="$RUNNER_TEMP/feast.keystore"
@@ -54,12 +53,19 @@ if [[ "$1" == android ]]; then
   "$BT/apksigner" sign --ks "$KS" --ks-pass pass:android --out "$OUT/BugFeast.apk" "$OUT/aligned.apk"
   "$BT/apksigner" verify --verbose "$OUT/BugFeast.apk"
   "$BT/aapt" dump badging "$OUT/BugFeast.apk" | grep -E 'package:|launchable-activity:|application-label:'
-else
-  mkdir -p "$OUT/ios"
+  unzip -qjo "$OUT/$TPZ" templates/ios.zip -d "$TEMPLATES"
+fi
+mkdir -p "$OUT/ios"
   "$EDITOR" --headless --path mobile --export-release iOS "$OUT/ios/BugFeast.ipa"
   cd "$OUT/ios"
   test -d BugFeast.xcodeproj
-  sed -i '' 's/XXXXXXXXXX//g' BugFeast.xcodeproj/project.pbxproj
+  perl -pi -e 's/XXXXXXXXXX//g' BugFeast.xcodeproj/project.pbxproj
+  if [[ "$1" == android ]]; then
+    cd ..
+    zip -qry BugFeast-Xcode.zip ios
+    exit 0
+  fi
+if [[ "$1" == ios ]]; then
   xcodebuild -project BugFeast.xcodeproj -scheme BugFeast -sdk iphoneos -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$OUT/Derived" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= build > "$OUT/xcode.log" 2>&1 || { tail -90 "$OUT/xcode.log"; exit 1; }
   APP="$OUT/Derived/Build/Products/Release-iphoneos/BugFeast.app"
   test -d "$APP"
