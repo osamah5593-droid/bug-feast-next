@@ -1,0 +1,42 @@
+name: Build mobile games
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['mobile/**', 'ci/**', 'server.js', 'tests/**']
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: bash ci/build.sh android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BugFeast-Android
+          path: build/BugFeast.apk
+          if-no-files-found: error
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash ci/build.sh ios
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BugFeast-iOS
+          path: build/BugFeast-iOS.zip
+          if-no-files-found: error
