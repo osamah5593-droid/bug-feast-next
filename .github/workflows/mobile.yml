@@ -30,7 +30,7 @@ jobs:
             build/BugFeast-Xcode.zip
           if-no-files-found: error
   ios:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
@@ -75,3 +75,24 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "mobile-${GITHUB_RUN_NUMBER}" downloads/BugFeast-iOS.zip --repo "$GITHUB_REPOSITORY"
+
+  phone:
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: BugFeast-Android
+          path: build
+      - run: bash ci/smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-screens
+          path: |
+            build/views
+            build/boot.log

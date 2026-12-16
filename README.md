@@ -7,7 +7,7 @@ An English, portrait puzzle game for Android and iPhone. Match the colours along
 ## Play on a phone
 
 - Android test builds are development-signed APKs. The preview signing key is temporary. A later preview may need a fresh installation, so save progress first.
-- iPhone packages contain an Xcode project and an unsigned build. Open the project on a Mac, select your own signing team and a unique bundle identifier, then run on a connected iPhone. The unsigned package cannot install directly. No Apple credentials or signing keys are included.
+- BugFeast-Xcode.zip contains the iPhone project. When macOS compilation succeeds, BugFeast-iOS.zip also includes the unsigned IPA. Open the project on a Mac, select your own signing team and a unique bundle identifier, then run on a connected iPhone. The unsigned package cannot install directly. No Apple credentials or signing keys are included.
 - Both systems run the same Godot game locally. No browser, WebView or server is needed for ordinary play.
 
 ## The game

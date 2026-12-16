@@ -68,12 +68,12 @@ func fit():
  var size=get_viewport_rect().size
  var safe=Rect2(Vector2.ZERO,size)
  if OS.get_name() in ["Android","iOS"]:
-  var d=DisplayServer.screen_get_usable_rect()
+  var d=DisplayServer.get_display_safe_area()
   var physical=DisplayServer.screen_get_size()
   if d.size.x>0 and physical.x>0:
    var factor=size/Vector2(physical)
    safe=Rect2(Vector2(d.position)*factor,Vector2(d.size)*factor).intersection(safe)
- var ratio=minf(safe.size.x/390.0,safe.size.y/752.0)
+ var ratio=minf(safe.size.x/390.0,safe.size.y/778.0)
  scale=Vector2.ONE*maxf(ratio,0.1)
  position=safe.get_center()-Vector2(195,422)*scale
 

@@ -59,13 +59,16 @@ mkdir -p "$OUT/ios"
   "$EDITOR" --headless --path mobile --export-release iOS "$OUT/ios/BugFeast.ipa"
   cd "$OUT/ios"
   test -d BugFeast.xcodeproj
-  perl -pi -e 's/XXXXXXXXXX//g' BugFeast.xcodeproj/project.pbxproj
+  perl -pi -e 's/XXXXXXXXXX/""/g' BugFeast.xcodeproj/project.pbxproj
+  grep -F 'DEVELOPMENT_TEAM = "";' BugFeast.xcodeproj/project.pbxproj
+  test -s BugFeast.pck
   if [[ "$1" == android ]]; then
     cd ..
     zip -qry BugFeast-Xcode.zip ios
     exit 0
   fi
 if [[ "$1" == ios ]]; then
+  plutil -lint BugFeast.xcodeproj/project.pbxproj
   xcodebuild -project BugFeast.xcodeproj -scheme BugFeast -sdk iphoneos -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$OUT/Derived" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= build > "$OUT/xcode.log" 2>&1 || { tail -90 "$OUT/xcode.log"; exit 1; }
   APP="$OUT/Derived/Build/Products/Release-iphoneos/BugFeast.app"
   test -d "$APP"
