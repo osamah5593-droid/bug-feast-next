@@ -1,0 +1,15 @@
+// Build a single offline document shared by iOS and standalone downloads.
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto')
+const root=path.resolve(__dirname,'..'),web=path.join(root,'web')
+const read=n=>fs.readFileSync(path.join(web,n),'utf8')
+let html=read('index.html')
+html=html.replace(/<link rel="(apple-touch-icon|icon|manifest)"[^>]*>/g,'')
+ .replace('<link rel="stylesheet" href="game.css">',()=>'<style>'+read('game.css')+'</style>')
+ .replace('<script src="engine.js">',()=>'<script>window.BUNDLED_LEVELS='+read('levels.json')+'</script>\n<script src="engine.js">')
+ .replace(/<script src="([\w.-]+)"><\/script>/g,(_,name)=>'<script>\n'+read(name)+'\n</script>')
+fs.writeFileSync(path.join(root,'ios/BugFeastNext.html'),html)
+const files=fs.readdirSync(web).filter(n=>n!=='sw.js'&&!n.startsWith('.')).sort()
+const version=crypto.createHash('sha256')
+for(const n of files)version.update(fs.readFileSync(path.join(web,n)))
+const worker="const cacheName='feast-next-"+version.digest('hex').slice(0,12)+"'\nconst files="+JSON.stringify(files)+"\n"
+fs.writeFileSync(path.join(web,'sw.js'),worker+fs.readFileSync(path.join(root,'tools/worker.txt'),'utf8'))

@@ -1,0 +1,8 @@
+.DS_Store
+*.sqlite*
+*.db
+.env*
+node_modules/
+DerivedData/
+xcuserdata/
+*.xcuserstate
