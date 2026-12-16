@@ -6,6 +6,6 @@
   "scripts":{
     "start":"node server.js",
     "balance":"node tools/balance.js && node tests/levels.js --generate",
-    "test":"node tests/levels.js && node tests/service.js && godot --headless --path mobile --script res://test.gd && godot --headless --path mobile --script res://checks.gd"
+    "test":"node tests/levels.js && node tests/service.js && godot --headless --path mobile --script res://test.gd && godot --headless --path mobile --script res://checks.gd && godot --headless --path mobile --script ../tests/profile.gd"
   }
 }

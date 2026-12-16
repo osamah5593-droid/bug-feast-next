@@ -741,7 +741,7 @@ func online(key):
   var res=await request_api("load",{},token)
   if screen=="cloud" and res.has("save"):
    if profile.valid(res.save):
-    profile.p=res.save
+    profile.apply_save(res.save)
     profile.sync.token=token
     profile.sync.rev=res.rev
     profile.refresh()

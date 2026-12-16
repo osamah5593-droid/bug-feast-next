@@ -1,5 +1,5 @@
 extends RefCounted
-const FILE="user://feast-v3.json"
+var save_path: String
 const PRICES={"classic":0,"bee":150,"star":250,"ninja":300,"crown":400,"jade":-1,"aurora":-1,
  "wood":0,"ocean":200,"candy":200,"mint":250,"night":300,"gold":500,
  "mag":60,"shd":80,"x2":50,"queen":110}
@@ -10,13 +10,21 @@ var p={"level":1,"coins":0,"keys":0,"stars":{},"owned":["classic","wood"],"skin"
 var sync={"token":"","rev":0,"host":""}
 var notice=""
 
-func _init():
- if FileAccess.file_exists(FILE):
-  var saved=JSON.parse_string(FileAccess.get_file_as_string(FILE))
+func _init(path="user://feast-v3.json"):
+ save_path=path
+ if FileAccess.file_exists(save_path):
+  var saved=JSON.parse_string(FileAccess.get_file_as_string(save_path))
   if saved is Dictionary and valid(saved.get("save")):
-   p=saved.save
+   apply_save(saved.save)
    sync.merge(saved.get("sync",{}),true)
  refresh()
+
+func apply_save(data):
+ # JSON numbers load as floats. Collection lookups for stage and star counts use integers.
+ p=data
+ for key in p.stars: p.stars[key]=int(p.stars[key])
+ for key in ["wins","perfect"]:
+  p.log[key]=p.log[key].map(func(stage): return int(stage))
 
 func valid(data):
  if not data is Dictionary: return false
@@ -26,14 +34,15 @@ func valid(data):
  if data.level<1 or data.level>101 or not data.skin in PRICES or not data.frame in PRICES: return false
  for k in ["mag","shd","x2","queen"]:
   if not data.pu.has(k): return false
+ if not data.log.get("wins") is Array or not data.log.get("perfect") is Array or not data.log.get("cup") is Dictionary: return false
  return data.opt.has_all(["sfx","music"]) and data.daily.has_all(["last","streak"]) and data.log.has_all(["run","day","week","wins","perfect","cup","daily","weekly","claimed"])
 
 func save():
- var f=FileAccess.open(FILE+".tmp",FileAccess.WRITE)
+ var f=FileAccess.open(save_path+".tmp",FileAccess.WRITE)
  if not f: return false
  f.store_string(JSON.stringify({"save":p,"sync":sync}))
  f.close()
- return DirAccess.rename_absolute(ProjectSettings.globalize_path(FILE+".tmp"),ProjectSettings.globalize_path(FILE))==OK
+ return DirAccess.rename_absolute(ProjectSettings.globalize_path(save_path+".tmp"),ProjectSettings.globalize_path(save_path))==OK
 
 func day():
  return floori(Time.get_unix_time_from_system()/86400.0)
