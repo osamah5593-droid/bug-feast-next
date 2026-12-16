@@ -15,7 +15,7 @@ if [[ "$1" == android ]]; then
   EDITOR="$OUT/$BIN"
   CONFIG="$HOME/.config/godot"
   DATA="$HOME/.local/share/godot"
-  TEMPLATE='android_debug.apk'
+  TEMPLATE='android*'
   mkdir -p "$CONFIG"
   cat > "$CONFIG/editor_settings-4.5.tres" <<SETTINGS
 [gd_resource type="EditorSettings" format=3]
@@ -45,8 +45,9 @@ if [[ "$1" == android ]]; then
   ln -sf "$EDITOR" "$OUT/godot"
   npm test 2>&1 | tee "$OUT/test.log"
   if grep -q "SCRIPT ERROR" "$OUT/test.log"; then exit 1; fi
-  "$EDITOR" --headless --path mobile --export-debug Android "$OUT/unsigned.apk"
-  BT=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+  ls -lah "$TEMPLATES"
+  "$EDITOR" --verbose --headless --path mobile --export-release Android "$OUT/unsigned.apk"
+  BT=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | grep -E '/[0-9]+[.][0-9]+[.][0-9]+$' | sort -V | tail -1)
   "$BT/zipalign" -f -P 16 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
   KS="$RUNNER_TEMP/feast.keystore"
   keytool -genkeypair -keystore "$KS" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Bug Feast Test,O=Development,C=SA" -noprompt
