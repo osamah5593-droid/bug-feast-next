@@ -1,12 +1,11 @@
 {
-  "name": "bug-feast-next",
-  "version": "2.0.0",
-  "private": true,
-  "engines": {"node": ">=24"},
-  "scripts": {
-    "start": "node server.js",
-    "balance": "node tools/balance.js && node tests/levels.js --tutorial && node tools/bundle.js",
-    "build": "node tools/bundle.js",
-    "test": "node tests/levels.js && node tests/features.js && node tests/smoke.js && node tests/service.js"
+  "name":"bug-feast-mobile",
+  "private":true,
+  "version":"3.0.0",
+  "engines":{"node":">=24"},
+  "scripts":{
+    "start":"node server.js",
+    "balance":"node tools/balance.js && node tests/levels.js --generate",
+    "test":"node tests/levels.js && node tests/service.js && godot --headless --path mobile --script res://test.gd && godot --headless --path mobile --script res://checks.gd"
   }
 }

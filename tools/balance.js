@@ -1,4 +1,4 @@
-const fs=require('node:fs'),F=require('../web/engine'),levels=require('./original.json')
+const fs=require('node:fs'),F=require('./solver'),levels=require('../upstream/levels.json')
 function analyze(L){
   const memo=new Map()
   function rec(p){
@@ -38,7 +38,7 @@ function tune(original,lv){
   if(world===1||world===4)rules.mystery=true
   if(world>=3&&lv>=65)rules.armor=Array.from({length:7},(_,i)=>Math.floor(original.N**2*(i+1)/8)+i)
   let best,score=Infinity
-  const {n,e,g,N}=original
+  const {e,g,N}=original
   let seed=lv*7919
   const rand=()=>((seed=seed*16807%2147483647)/2147483647)
   for(let i=0;i<(lv<4?1:180);i++){
@@ -77,7 +77,7 @@ function tune(original,lv){
     if(needsIce)r.ice=later[(i+later.length-1)%later.length][0]
     if(needsKey)r.lock=later[(i+1)%later.length][0]
     if(needsKey&&r.lock===r.ice)continue
-    const L={n,e,N,g,c,s,rule:r}
+    const L={e,N,g,c,s,rule:r}
     if(needsKey||milestone){
       const grid=F.decode(g,N),first=grid[0]
       const px=Array.from(grid.keys()).filter(x=>grid[x]===first&&x%N&&x%N!==N-1&&x>N&&x<N*(N-1))
@@ -101,7 +101,7 @@ function tune(original,lv){
     for(const b of pile){
       const rest=pile.filter(v=>v!==b)
       for(const last of rest){
-        const L={n,e,N,g,c:[rest.filter(v=>v!==last),[b],[last],[]],s:3,rule:{...rules,ice:b[0]}}
+        const L={e,N,g,c:[rest.filter(v=>v!==last),[b],[last],[]],s:3,rule:{...rules,ice:b[0]}}
         const a=analyze(L),distance=Math.abs(a.smart-target)+.025*Math.abs(a.risk-lv/22)+.013*Math.abs(a.depth-lv/36)
         if(a.ways&&distance<score){best={...L,w:a.ways,sm:Math.round(100*a.smart),risk:a.risk,depth:a.depth};score=distance}
       }
@@ -112,6 +112,6 @@ function tune(original,lv){
 }
 if(require.main===module){
  const out=levels.map((l,i)=>tune(l,i+1))
- fs.writeFileSync(__dirname+'/../web/levels.json',JSON.stringify(out)+'\n')
+ fs.writeFileSync(__dirname+'/../mobile/levels.json',JSON.stringify(out)+'\n')
 }
 module.exports={analyze,tune}

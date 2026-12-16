@@ -6,3 +6,10 @@ node_modules/
 DerivedData/
 xcuserdata/
 *.xcuserstate
+.godot/
+build/
+*.keystore
+*.p12
+*.mobileprovision
+*.uid
+*.import

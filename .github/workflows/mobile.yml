@@ -40,3 +40,22 @@ jobs:
           name: BugFeast-iOS
           path: build/BugFeast-iOS.zip
           if-no-files-found: error
+  preview:
+    if: contains(github.event.head_commit.message, '[preview]') && github.ref == 'refs/heads/main'
+    needs: [android, ios]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: downloads
+          merge-multiple: true
+      - name: Share test packages on this repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "mobile-${GITHUB_RUN_NUMBER}" downloads/BugFeast.apk downloads/BugFeast-iOS.zip \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Bug Feast • Mobile test ${GITHUB_RUN_NUMBER}" \
+            --notes "English native Android and iPhone builds. The Android APK uses a development signature. The iOS ZIP contains the Xcode project and an unsigned build. Select your own Apple team and sign in Xcode before installing on an iPhone. No store submission."

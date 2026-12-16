@@ -2,8 +2,7 @@
 const {createServer}=require('node:http')
 const {DatabaseSync}=require('node:sqlite')
 const {createHash,randomBytes}=require('node:crypto')
-const fs=require('node:fs')
-const F=require('./web/engine.js'),levels=require('./web/levels.json')
+const F=require('./tools/solver.js'),levels=require('./mobile/levels.json')
 const hash=s=>createHash('sha256').update(s).digest('hex')
 const integer=(n,max=1e9)=>Number.isSafeInteger(n)&&n>=0&&n<=max
 const record=x=>!!x&&typeof x==='object'&&!Array.isArray(x)
@@ -25,8 +24,6 @@ function validSave(save){
 function makeServer(file=process.env.DB_FILE||'feast.sqlite'){
  const db=new DatabaseSync(file)
  db.exec('CREATE TABLE IF NOT EXISTS players(id TEXT PRIMARY KEY, rev INTEGER DEFAULT 0, save TEXT); CREATE TABLE IF NOT EXISTS scores(id TEXT, week INTEGER, level INTEGER, PRIMARY KEY(id,week,level))')
- const allowed=new Map(fs.readdirSync(__dirname+'/web').filter(n=>/^[\w.-]+\.(html|css|js|png|json)$/.test(n)).map(n=>['/'+n,n]))
- const types={js:'text/javascript',css:'text/css',html:'text/html',json:'application/json',png:'image/png'}
  const rates=new Map()
  const timer=setInterval(()=>rates.clear(),60000);timer.unref()
  const server=createServer(async(req,res)=>{
@@ -38,12 +35,7 @@ function makeServer(file=process.env.DB_FILE||'feast.sqlite'){
   }
   try{
    const path=req.url.split('?')[0]
-   if(req.method==='GET'||req.method==='HEAD'){
-    const name=allowed.get(path==='/'?'/index.html':path)
-    if(!name)return send(404)
-    res.writeHead(200,{'Content-Type':types[name.split('.').pop()]+(name.endsWith('png')?'':'; charset=utf-8'),'Cache-Control':'no-cache'})
-    return fs.createReadStream(__dirname+'/web/'+name).pipe(res)
-   }
+   if(req.method==='GET' && path==='/')return send(200,{service:'Bug Feast',version:3})
    if(req.method!=='POST'||!path.startsWith('/api/'))return send(404)
    if(req.headers['content-type']!=='application/json')return send(415)
    const ip=req.socket.remoteAddress, hits=(rates.get(ip)||0)+1

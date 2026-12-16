@@ -1,49 +1,49 @@
-# وليمة الخنافس | Bug Feast Next
+# Bug Feast
 
-نسخة مستقلة مبنية على [Bug Feast](https://github.com/osamah5593-droid/bug-feast/tree/1d86ed37000cee911799c17c5c167add66241705). احتفظت برسومات المراحل المئة وأيقونات اللعبة، مع محرك جديد للويب ونسخة iPhone تشغّل اللعبة نفسها.
+An English, portrait puzzle game for Android and iPhone. Match the colours along the edges of a pixel illustration, send out beetles, and keep an open slot for the next colour.
 
-## التجربة
+**[Mobile builds](https://github.com/osamah5593-droid/bug-feast-next/releases) · [Build history](https://github.com/osamah5593-droid/bug-feast-next/actions/workflows/mobile.yml)**
 
-افتح [BugFeastNext.html](ios/BugFeastNext.html) في متصفح لتلعب من ملف واحد. يعمل بدون شبكة، ويدعم العربية والإنجليزية. تعتمد استمرارية الحفظ المحلي على سماح المتصفح بالتخزين. عند استخدام خادم ملفات ثابتة، اجعل مجلد `web` جذر الموقع. يعمل التخزين المؤقت عند استخدام HTTPS أو localhost.
+## Play on a phone
 
-لتجربة النسخة المتصلة، استخدم Node.js 24 وشغّل الأوامر من جذر المشروع. لا تحتاج إلى تنزيل حزم لتشغيل اللعبة أو الاختبارات.
+- Android test builds are development-signed APKs. The preview signing key is temporary. A later preview may need a fresh installation, so save progress first.
+- iPhone packages contain an Xcode project and an unsigned build. Open the project on a Mac, select your own signing team and a unique bundle identifier, then run on a connected iPhone. The unsigned package cannot install directly. No Apple credentials or signing keys are included.
+- Both systems run the same Godot game locally. No browser, WebView or server is needed for ordinary play.
+
+## The game
+
+All 100 original pixel pictures are here. The first three stages teach colour matching, sleeping boxes and tray management. The original launch cadence, per-beetle flight speeds, returns to the nest, short freeze on completion and optional manual 2x control are preserved. A full tray never speeds up automatically. New rules and box arrangements can change how long a stage takes.
+
+| Stages | World | New rules |
+|---|---|---|
+| 1–20 | Dewdrop Grove | Exposed colours and limited slots |
+| 21–40 | Sunlit Dunes | Mystery boxes and buried keys |
+| 41–60 | Candy Valley | Linked boxes and two-colour boxes |
+| 61–80 | Coral Cove | Ice and double-hit armour |
+| 81–100 | Starfall Sky | Combinations of earlier mechanics |
+
+Every tenth stage has a honey hive, an extra slot to earn, and a first-clear bonus. Collect keys with three-star clears and spend three keys on a chest. The magnet and royal helper cap a run at two stars. An emergency slot or automatic shield caps it at one. Jade unlocks after five consecutive story wins, Aurora after 25 three-star stages.
+
+The album, coin shop, daily gifts, daily puzzle, daily and weekly quests, win streak, friend codes and seven-round weekly cup work offline. A friend can enter the numeric part of a code such as BF-042 in Challenges. Challenges do not unlock story stages. Events reset at midnight UTC, with a new cup each Monday.
+
+## Build and test
+
+Open `mobile/project.godot` with Godot 4.5.1 or a compatible newer editor. The project includes Android and iOS export presets. The placeholder team ID only allows unsigned project generation in CI. Set your own ID for a device build. The build script uses the official Godot templates, Android SDK with Java 17, or Xcode on macOS.
+
+Use Node.js 24 and a Godot executable named `godot` to run the test suite from the repository root.
 
 ```sh
 npm test
-npm start
 ```
 
-افتح [اللعبة محليًا](http://127.0.0.1:3000). يمكن ضبط `HOST` و`PORT` و`DB_FILE`. عند الاستضافة استخدم HTTPS مع قرص دائم لقاعدة SQLite خارج مجلد الويب. لا ترفع قاعدة البيانات إلى Git. خاصية private في package.json تمنع النشر العرضي إلى npm فقط.
+The tests compare every picture with the upstream source, solve the adjusted queues, replay each solution in the actual game engine at both speeds, verify navigation and exercise cloud save conflicts and tournament verification. Use `npm run balance` only to regenerate the levels and the guided moves. The game build includes files from `mobile/` only.
 
-## كيف تلعب
+## Optional online features
 
-اختر الصندوق الأمامي من أي عمود. تأكل خنافسه اللون المكشوف من حواف اللوحة، وتنتظر إذا حجب لون آخر طريقها. عند امتلاء الخانات تتسارع الحركة تلقائيًا. زر ×2 يرفع سرعة اللعب يدويًا. المراحل الثلاث الأولى تقترح ضغطات متتابعة في أول مرة. افتح الإيقاف المؤقت لقراءة قواعد المرحلة.
+Run `npm start` for the Node.js/SQLite API. Set HOST, PORT and DB_FILE as needed, with a persistent disk and HTTPS reverse proxy. In Settings → Cloud saves, enter the HTTPS root of your own trusted deployment. No default server is configured. Different servers use separate recovery codes. Keep your code private and back up before changing servers. Anyone with the code can read or replace the backup. Cloud restores replace the device save only after confirmation.
 
-| العالم | المراحل | القواعد |
-|---|---|---|
-| الغابة | 1–20 | الحواف والخانات والنوم |
-| الصحراء | 21–40 | إخفاء الصناديق الخلفية وإظهار مفاتيح داخل الصورة في مراحل مختارة |
-| مدينة الحلوى | 41–60 | إطلاق صندوقين مرتبطين معًا وصناديق تتبدل إلى لون ثانٍ |
-| أعماق البحر | 61–80 | صندوق يتجمد حتى تنهي صندوقين، وبكسلات تتطلب قضمتين من المرحلة 65 |
-| الفضاء | 81–100 | مجموعات متنوعة من القواعد السابقة |
+Weekly scores are submitted manually under a generated player alias. The server checks each submitted route and counts each solved cup stage once per player per week. This is a casual leaderboard. It does not verify that a human played each round.
 
-تظهر خلية في كل مرحلة عاشرة. التهامها يفتح خانة إضافية حتى نهاية المرحلة، وتمنح أول مرة تفوز فيها بالمرحلة 75 عملة إضافية. الخنفساء الملكية تأكل من الألوان المكشوفة لثلاث ثوانٍ من زمن اللعبة وتترك آخر قضمة للصندوق. يمنح المغناطيس والملكية نجمتين كحد أقصى، والدرع أو الخانة الإضافية اليدوية نجمة واحدة. لا تخفّض الخلية النجوم.
+## Source
 
-الألبوم يجمع الصور المكتملة في القصة. فز خمس مرات متتالية لفتح شخصية اليشم أو احصل على ثلاث نجوم في 25 مرحلة لفتح الشفق. تكافئ المهمات ثلاث مراحل مختلفة يوميًا وسبع مراحل متقنة أسبوعيًا.
-
-## التحديات وحفظ التقدم
-
-- لغز يومي موحّد، وبطولة أسبوعية من سبع مراحل بلا مساعدات. تتغير الألغاز عند منتصف الليل UTC والأسبوع يوم الإثنين. تعتمد هدية الدخول القديمة على تاريخ الجهاز المحلي.
-- استخدم رمزًا مثل `BF-42` أو رابطًا ينتهي بـ `?challenge=42`. لا تفتح تحديات الأصدقاء المراحل المقفلة في القصة.
-- يمكنك اللعب محليًا. يحتاج ترتيب البطولة العام والنسخ الاحتياطي إلى تشغيل `server.js`. يرسل زر التسجيل تسلسل الضغطات، ويعيد الخادم التحقق من الحل قبل احتساب نقطة واحدة لكل مرحلة في الأسبوع. يستخدم الترتيب اسمًا عشوائيًا. لم يُصمم لمنع تعدد الحسابات أو للبطولات ذات الجوائز المالية.
-- الحفظ السحابي يدوي من قائمة التحديات. احفظ رمز الاستعادة في مكان آمن، فهو يمنح حق الوصول للحفظ. لا يوجد بريد لاسترجاع الرمز. يمنع عداد النسخ الكتابة فوق نسخة أحدث. الاستعادة تستبدل بيانات الجهاز بعد تأكيد اللاعب. لا ترفع أي رمز استعادة إلى GitHub.
-
-## التطوير والتحقق
-
-- `web/engine.js` يحدّث البكسلات المكشوفة حسب اللون، وتستخدمه اللعبة وأداة الضبط وخادم البطولة.
-- `web/render.js` يحتفظ باللوحة في طبقة رسم مؤقتة ويزيل البكسلات المستهلكة. ملفات الصوت والخريطة والمتجر والتقدم منفصلة.
-- `npm run balance` يعيد بناء ترتيب الصناديق والقواعد من `tools/original.json` ويولّد إرشادات البداية والنسخة المجمعة. الأدوات القديمة محفوظة في `tools/legacy` للرجوع فقط.
-- `npm run build` يحدّث ملف iOS والنسخة غير المتصلة بعد تعديل ملفات الويب. افتح `ios/BugFeastNext.xcodeproj` على Mac، واختر فريق التوقيع ومعرّف الحزمة قبل التشغيل على جهاز. يستهدف المشروع iOS 17 ويستخدم SwiftUI وWKWebView. لتشغيل النسخة المتصلة على iPhone اضبط `GameView.service` على جذر خادم اللعبة عبر HTTPS ثم أعد البناء. التخزين المحلي للنطاق المستضاف منفصل عن ملف الجهاز.
-- `npm test` يفحص وجود حل لكل مرحلة بلا مساعدة، ويعيد محاكاة مسار واحد لكل مرحلة بسرعتين عند 60 إطارًا ومحاولة ضغط كل 0.3 ثانية، ويختبر المساعدات والواجهة بأجسام بديلة وواجهات الخادم محليًا. قياس الانتظار يشمل الفاصل بين ضغطتين متتاليتين، ولا يقيس وقت العرض على جهاز حقيقي.
-- في بيانات هذه النسخة بلغ أطول فاصل مختبر بالسرعة العادية 3.9 ثانية. متوسطات الفوز المحسوبة للعوالم بالتتابع 98.6% و82.65% و66.35% و50.95% و34.85%. تمثل نموذجًا يفضّل الحركات التي يمكنها الأكل ويختار بينها بالتساوي. تعتمد الموازنة أيضًا على عدد القرارات التي قد تقود للخسارة وعمق المسارات المسدودة. يختلف عدد الحلول عن الإصدار الأول.
-- قبل الإصدار، اختبر التخطيط على شاشات صغيرة، والصوت والاهتزاز والاستعادة من الخلفية على هاتف فعلي. لم يتم توقيع التطبيق أو نشر اللعبة أو تهيئة خادم إنتاج.
+The original [bug-feast snapshot](https://github.com/osamah5593-droid/bug-feast/tree/1d86ed37000cee911799c17c5c167add66241705) is retained in `upstream/` for reference and level generation, including its web game, original Swift sources, icons and artwork tools. The playable mobile implementation is in `mobile/`. The older web edition of this repository remains in Git history.

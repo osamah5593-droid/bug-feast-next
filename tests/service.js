@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict')
 const {makeServer}=require('../server')
-const F=require('../web/engine'),levels=require('../web/levels.json'),{analyze}=require('../tools/balance')
+const F=require('../tools/solver'),levels=require('../mobile/levels.json'),{analyze}=require('../tools/balance')
 const server=makeServer(':memory:')
 server.listen(0,'127.0.0.1',async()=>{
  try{

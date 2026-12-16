@@ -1,4 +1,4 @@
-// One rules engine for the player, level builder and tournament verifier.
+// Untimed reference solver for balancing, offline tests and tournament validation.
 const Feast = (() => {
   function decode(t,N) {
     const grid=new Int8Array(N*N)
@@ -58,7 +58,6 @@ const Feast = (() => {
       p.slots[p.slots.indexOf(null)]=b
     }
     p.moves.push(k)
-    p.idle=0
     return true
   }
   function expand(p){p.slots.push(null);p.sc++}
@@ -107,18 +106,6 @@ const Feast = (() => {
     }
     return hits
   }
-  function queen(p,on){
-    // Wildcards consume real pixels and reconcile the waiting boxes too.
-    for(const c of p.edge.keys()){
-      if(!p.edge[c].length)continue
-      const all=[...p.slots,...p.cols.flat()].filter(Boolean)
-      const b=all.find(x=>x.c===c)||all.find(x=>x.next?.c===c)?.next
-      if(!b||b.left<=1)continue // leave the final hit to the box itself
-      const i=p.edge[c].pop()
-      if(!p.armor.has(i))b.left--
-      bite(p,i,on)
-    }
-  }
   function status(p){
     if(!p.left)return 'win'
     if(p.royal>0||p.slots.some(b=>ready(p,b)))return 'busy'
@@ -130,23 +117,6 @@ const Feast = (() => {
     return {...p,grid:p.grid.slice(),seen:p.seen.slice(),armor:new Set(p.armor),
       edge:p.edge.map(q=>q.slice()),slots:p.slots.map(clone),
       cols:p.cols.map(col=>col.map(clone)),moves:p.moves.slice()}
-  }
-  function step(p,dt,on){
-    const blocked=!p.cols.some((col,k)=>col.length&&!reason(p,k))
-    const rate=blocked?Math.min(32,4+(p.block||0)*10):Math.min(6,1+Math.max(0,(p.idle||0)-1.1)*3)
-    p.idle=(p.idle||0)+dt
-    p.block=blocked?(p.block||0)+dt:0
-    p.acc=(p.acc||0)+dt*rate
-    if(p.royal>0){
-      p.royal=Math.max(0,p.royal-dt)
-      queen(p,on)
-    }
-    while(p.acc>=.052){
-      p.acc-=.052
-      const n=wave(p,blocked?24:Math.max(2,Math.ceil(p.N/7)),on)
-      if(!n){p.acc=0;break}
-    }
-    return status(p)
   }
   function verify(L,moves){
     if(!Array.isArray(moves)||moves.length>24)return false
@@ -161,7 +131,7 @@ const Feast = (() => {
   const week=(t=Date.now())=>Math.floor((day(t)+3)/7)
   const daily=(d=day())=>1+(d*37+19)%100
   const cup=(w=week())=>Array.from({length:7},(_,i)=>1+(w*23+i*37)%100)
-  return {create,copy,ready,launch,reason,group,wake,wave,step,expand,countFree,status,
+  return {create,copy,ready,launch,reason,group,wake,wave,expand,countFree,status,
     settle,verify,decode,day,week,daily,cup}
 })()
 if(typeof module!=='undefined')module.exports=Feast
