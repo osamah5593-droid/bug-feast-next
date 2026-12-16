@@ -1,0 +1,31 @@
+name: Test published Android preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['ci/smoke.sh']
+permissions:
+  contents: read
+jobs:
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Get newest published test APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release list --exclude-drafts --limit 1 --json tagName -q '.[0].tagName')
+          echo "Testing $tag"
+          gh release download "$tag" --pattern BugFeast.apk --dir build
+      - run: bash ci/smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-screens
+          path: |
+            build/views
+            build/boot.log

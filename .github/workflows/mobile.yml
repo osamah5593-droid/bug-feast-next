@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['mobile/**', 'ci/**', 'server.js', 'tests/**']
+    paths: ['mobile/**', 'ci/build.sh', 'server.js', 'tests/**']
 permissions:
   contents: read
 jobs:
