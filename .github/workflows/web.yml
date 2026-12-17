@@ -50,6 +50,10 @@ jobs:
           "$engine" --headless --path mobile --export-release Web "$PWD/public/index.html"
           test -s public/index.wasm && test -s public/index.pck
           cp mobile/icon.png public/index.png
+          mkdir -p public/classic
+          cp upstream/{index.html,levels.json,icon-*.png} public/classic/
+          sed -i '/rel="manifest"/d; /fonts.googleapis.com/d' public/classic/index.html
+          sed -i 's@</head>@<script>if(!document.createElement("canvas").getContext("webgl2"))location.replace("./classic/")</script></head>@' public/index.html
           ls -lh public
       - uses: actions/upload-pages-artifact@v3
         with:
