@@ -32,11 +32,20 @@ adb shell input keyevent 82
 adb install build/BugFeast.apk
 APP=com.osamah5593.bugfeastnext
 adb logcat -c
-adb shell monkey -p "$APP" -c android.intent.category.LAUNCHER 1
-sleep 12
+# Wait for the launcher and package manager on freshly booted CI emulators.
+adb shell wm dismiss-keyguard || true
+for attempt in 1 2 3; do
+  adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p "$APP" || true
+  sleep 12
+  if adb shell pidof "$APP"; then break; fi
+  adb logcat -d -s godot AndroidRuntime ActivityManager | tail -60
+done
 snapshot() {
-  adb shell pidof "$APP"
   adb exec-out screencap -p > "build/views/$1.png"
+  if ! adb shell pidof "$APP"; then
+    adb logcat -d -s godot AndroidRuntime ActivityManager | tail -60
+    exit 1
+  fi
 }
 snapshot map
 adb shell input tap 390 1000
