@@ -17,7 +17,7 @@ if [[ ! -f "$ANDROID_AVD_HOME/feast.ini" ]]; then
   export ANDROID_AVD_HOME="$(dirname "$AVD_INI")"
 fi
 emulator -list-avds | grep -x feast
-emulator -avd feast -no-window -gpu swiftshader_indirect -no-boot-anim -no-audio -no-snapshot -camera-back none -memory 3072 -cores 2 > build/boot.log 2>&1 &
+emulator -avd feast -no-window -gpu swangle -no-boot-anim -no-audio -no-snapshot -camera-back none -memory 3072 -cores 2 > build/boot.log 2>&1 &
 EMU=$!
 trap 'adb emu kill || true' EXIT
 for n in {1..100}; do
@@ -50,5 +50,5 @@ sleep 2
 snapshot pause
 adb logcat -d -s godot AndroidRuntime >build/views/engine.log
 tail -30 build/views/engine.log
-if grep -E 'SCRIPT ERROR|FATAL EXCEPTION|Parse Error' build/views/engine.log; then exit 1; fi
+if grep -E 'SCRIPT ERROR|FATAL EXCEPTION|Parse Error|Program linking failed' build/views/engine.log; then exit 1; fi
 if cmp -s build/views/map.png build/views/strawberry.png; then exit 1; fi
