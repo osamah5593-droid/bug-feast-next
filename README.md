@@ -52,7 +52,10 @@ Use Node.js 24 and a Godot executable named `godot` to run the test suite from t
 
 ```sh
 npm test
+godot --headless --path mobile --script ../qa/family_regression.gd
 ```
+
+The family check simulates all seven VIP gifts, save reload, the daily spin limit, early world access, the extra slot, the fourth-win break and the guaranteed chest. It uses a temporary profile.
 
 The tests compare every picture with the upstream source, solve the adjusted queues, replay each solution in the actual game engine at both speeds, verify navigation and exercise cloud save conflicts and tournament verification. Use `npm run balance` only to regenerate the levels and the guided moves. The game build includes files from `mobile/` only.
 
