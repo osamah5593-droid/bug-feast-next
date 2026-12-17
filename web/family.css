@@ -24,3 +24,22 @@
 #mapTop .key{pointer-events:auto}
 #panel .dailySpin{background:linear-gradient(#9977fc,#6548ca);box-shadow:0 5px #403183}
 @media(prefers-reduced-motion:reduce){#disk{transition:none}}
+#scenery{display:none;position:absolute;inset:0;pointer-events:none}
+.lobby #scenery{display:block}
+.lobby #mapScroll,.lobby #shortcuts,.lobby #mapTop h2{visibility:hidden}
+.lobby #mapTop h2{display:none}
+.lobby #mapTop div{padding:9px 18px}
+.lobby #mapTop p{font-size:17px}
+#wordmark{position:absolute;top:18%;width:100%;text-align:center;font:1000 min(12vw,6vh,62px)/1 system-ui;color:#fffce1;letter-spacing:-.055em;-webkit-text-stroke:7px #242448;paint-order:stroke fill;text-shadow:0 6px #242448;transform:rotate(-4deg)}
+#wordmark span{display:block;width:fit-content;margin:7px auto 0;padding:.35em .95em .35em 1.18em;letter-spacing:.23em;border-radius:50px;background:#7651dc;font-size:.38em;text-shadow:none;-webkit-text-stroke:0;box-shadow:0 4px #292950}
+#lobbyHero{position:absolute;left:50%;bottom:49%;transform:translateX(-50%);width:min(47vw,19vh,200px)}
+#lobbyHero svg{display:block;width:100%;animation-duration:1.75s}
+#worlds{position:absolute;z-index:3;top:calc(env(safe-area-inset-top) + 99px);left:10px;min-height:46px;background:#7156d6;color:white;border:2px solid white;border-radius:22px;font:800 15px system-ui;padding:0 13px;box-shadow:0 4px #392d7d}
+.lobby #worlds{left:50%;transform:translateX(-50%);top:68%;width:min(56%,218px);font-size:18px}
+.lobby #mapBot{bottom:auto;top:54%;padding-bottom:0}
+.lobby #tryStages{top:calc(68% + 65px)}
+.lobby #shopBtn:after,.lobby #heroBtn:after{position:absolute;top:105%;border-radius:15px;background:#204c50;color:#fff;font:700 12px system-ui;padding:3px 8px}
+.lobby #shopBtn:after{content:'Shop'}
+.lobby #heroBtn:after{content:'Heroes'}
+@media(max-height:700px){.lobby #worlds{top:72%}.lobby #tryStages{top:calc(72% + 56px)}#wordmark{top:19%}.lobby #mapBot{top:52%}#lobbyHero{bottom:50%;width:16vh}}
+@media(max-width:360px){#map:not(.lobby) #tryStages{left:58%;font-size:14px;padding-inline:15px}.lobby #mapBot{gap:7px;padding-inline:8px}#mapBot #playBtn{font-size:17px}}

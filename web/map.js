@@ -99,7 +99,7 @@ function drawMap(keep){
   h+=`<button class="lv ${c} ${i%10===0?'special':''}" style="left:${p.x}px;top:${p.y}px" data-lv="${i}" ${!openLevel(i)?'disabled aria-label="'+t('locked',i)+'"':'aria-label="'+t('level',i)+'"'}>${i}${stars[i]?`<span class="st">${[1,2,3].map(k=>`<i${k>(stars[i]||1)?' class="o"':''}></i>`).join('')}</span>`:''}</button>`}
  const cp=mpos(Math.min(level,ALL));h+=hero('idle','me').replace('class="hero me"',`class="hero me" style="left:${cp.x}px;top:${cp.y-110}px"`);
  wrap.insertAdjacentHTML('beforeend',h);
- setCoins(coins);const pb=$('playBtn');pb.innerHTML=level>ALL?'🏆':PLAY+' '+(family.school?'Practice':'Play')+' '+level;pb.setAttribute('aria-label',level>ALL?t('allDone'):t('playLv',level));
+ $('lobbyHero').innerHTML=hero('idle',reduced?'':'jump');setCoins(coins);const pb=$('playBtn');pb.innerHTML=level>ALL?'🏆':PLAY+' '+(family.school?'Practice':'Play')+' '+level;pb.setAttribute('aria-label',level>ALL?t('allDone'):t('playLv',level));
  const cb=$('chestBtn');cb.textContent=Math.min(keys,3)+'/3';cb.classList.toggle('full',keys>=3);$('heroBtn').innerHTML=hero('idle');
  if(keep)sc.scrollTop=sc.scrollHeight-fromBot;
 }
@@ -108,3 +108,10 @@ function openMap(){mode='story';if(S)S.state='map';paused=false;hide();$('map').
 function play(n,type='story'){if(type==='story'&&!openLevel(n))return;mode=family.school?'trial':type;hide();$('map').classList.add('hide');build(n)}
 $('trail').addEventListener('click',e=>{const b=e.target.closest('.lv');if(b&&!b.disabled)play(+b.dataset.lv)});
 $('playBtn').onclick=()=>play(Math.min(level,ALL));
+
+function lobbyView(home){
+ $('map').classList.toggle('lobby',home)
+ $('worlds').textContent=home?'Map':'Home'
+ if(!home)openMap()
+}
+$('worlds').onclick=()=>lobbyView(!$('map').classList.contains('lobby'))

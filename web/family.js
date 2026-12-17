@@ -82,6 +82,7 @@ function previewOrder(id){
  jingle()
  openMap()
  const n=id==='all_worlds'?21:id.startsWith('world_')?(Number(id.at(-1))-1)*20+1:0
+ if(n)lobbyView(false)
  if(n)$('mapScroll').scrollTop=mpos(n).y-$('mapScroll').clientHeight*.6
  popup('Preview applied','No money was charged.',button('ok','Done',false))
  $('ok').onclick=hide
