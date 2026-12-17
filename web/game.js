@@ -115,7 +115,7 @@ function usePU(id){pu[id]--;store.set('bf-pu',pu);renderPU()}
 $('pu').onclick=e=>{
  const id=e.target.closest('button')?.dataset.pu
  if(!id||S.state!=='play'||paused)return
- if(mode==='trial')return hint('Practice · helpers are saved for story mode')
+ if(mode==='trial'||family.school)return hint('Practice · helpers are saved for story mode')
  if(mode==='cup')return hint(label('cup'))
  if(!pu[id])return hint(t('none'))
  if(id==='shd')return hint(t('shdInfo'))
@@ -191,19 +191,29 @@ function win(){
  const prev=stars[S.lv]||0,gotKey=story&&st===3&&prev<3
  let gain=0
  if(story){
-  level=Math.max(level,S.lv+1);store.set('bf-level',level)
+  family.clears++;saveFamily()
   if(gotKey)store.set('bf-keys',++keys)
   stars[S.lv]=Math.max(st,prev);store.set('bf-stars',stars)
+  while(level<=ALL&&stars[level])level++
+  store.set('bf-level',level)
   gain=5+Math.max(0,st-prev)*10+Math.floor(S.lv/10)*5+(!prev&&S.lv%10===0?75:0)
  }
  const reward=recordWin(st)
  gain=(gain+reward.bonus)*(S.x2?2:1)
  setCoins(coins+gain);updateHud();if(!reduced)confetti()
  beep(660,.1);setTimeout(()=>beep(990,.2),130)
- const next=story&&S.lv<ALL
+ const next=story&&S.lv<ALL&&openLevel(S.lv+1)
  setTimeout(()=>{
   show('<div class="rays"></div>'+hero('happy','jump')+'<h2>'+t(story&&!next?'champ':'wellDone')+'</h2>'+starRow(st)+'<p>'+t('ate',S.name)+' '+reward.note+'</p><div class="gain"><span class="coin">+'+gain+'</span>'+(gotKey?' <span class="keyi">+1</span>':'')+'</div>'+button('next',next?t('next'):story?t('map'):tr('التحديات','Challenges'),false)+(st<3?button('again',t('again')):'')+button('invite',tr('تحدَّ صديقًا','Challenge a friend'))+(next?button('tomap',t('map')):''))
-  $('next').onclick=()=>{if(next)play(S.lv+1);else {const modeBefore=mode;openMap();if(modeBefore==='trial')showTrials();else if(!story)hub()}}
+  const proceed=()=>{if(next)play(S.lv+1);else {const modeBefore=mode;openMap();if(modeBefore==='trial')showTrials();else if(!story)hub()}}
+  $('next').onclick=()=>{
+   if(story&&family.ads&&!noBreaks()&&family.clears%catalog.breakEvery===0)videoDemo('break',proceed)
+   else proceed()
+  }
+  if(story&&family.ads&&!family.school&&!S.x2){
+   $('next').insertAdjacentHTML('afterend',button('double','Optional clip • Double coins'))
+   rewarded('double','double',()=>{setCoins(coins+gain);$('panel').querySelector('.gain .coin').textContent='+'+gain*2})
+  }
   if($('again'))$('again').onclick=()=>play(S.lv,mode)
   if($('tomap'))$('tomap').onclick=openMap
   $('invite').onclick=()=>invite(S.lv)
@@ -213,7 +223,13 @@ function lose(){
  S.state='lose';beep(200,.24);resetRun()
  const extra=!S.extra&&mode!=='cup'
  show(hero('sad','wob')+'<h2>'+t('stuck')+'</h2><p>'+t('stuckP')+'</p>'+(extra?button('more',t('more'),false):'')+button('retry',t('retry'),extra)+button('tomap',t('map')))
- if(extra)$('more').onclick=()=>{S.extra=true;F.expand(S);S.state='play';S.stuck=0;hide();renderUI()}
+ if(extra){
+  const resume=()=>{S.extra=true;F.expand(S);S.state='play';S.stuck=0;hide();renderUI()}
+  if(family.ads&&!family.school&&mode==='story'){
+   $('more').textContent='Optional clip • Extra slot'
+   rewarded('more','retry',resume)
+  }else $('more').onclick=resume
+ }
  $('retry').onclick=()=>play(S.lv,mode);$('tomap').onclick=openMap
 }
 $('pause').onclick=()=>{
@@ -225,6 +241,8 @@ $('pause').onclick=()=>{
 $('spd').onclick=()=>{speed=speed===1?2:1;$('spd').classList.toggle('on',speed>1)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&S.state==='play'&&!paused)$('pause').click()})
 async function start(){
+ catalog=await fetch('family.json').then(r=>r.json())
+ refreshFamily()
  LEVELS=await fetch('levels.json').then(r=>r.json())
  tutorials=await fetch('guide.json').then(r=>r.json())
  ALL=LEVELS.length;level=Math.max(1,Math.min(ALL+1,level||1))

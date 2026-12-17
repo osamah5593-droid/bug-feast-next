@@ -15,6 +15,7 @@ function recordWin(st){
  let bonus=0
  if(mode==='story'){
   j.run++
+  if(Object.keys(stars).length===3&&!owned.includes('cap')){unlockHero('cap');notes.push('Sky cap unlocked!')}
   if(!j.wins.includes(S.lv))j.wins.push(S.lv)
   if(st===3&&!j.perfect.includes(S.lv))j.perfect.push(S.lv)
   if(j.wins.length>=3&&!j.claimed){j.claimed=true;bonus+=45;notes.push(tr('مهمة اليوم +45','Daily quest +45'))}
@@ -42,9 +43,9 @@ function hub(){
  '<p>'+tr('اليوم · فز بثلاث مراحل مختلفة','Today · clear 3 distinct stages')+' '+Math.min(3,j.wins.length)+'/3 · +45</p>'+
  '<p>'+tr('الأسبوع · ٧ مراحل بثلاث نجوم','Week · master 7 distinct stages')+' '+Math.min(7,j.perfect.length)+'/7 · +150</p>'+
  button('puzzle',tr('تحدي اليوم','Daily puzzle')+(j.daily?' ✓':' +60'),false)+button('cup',tr('بطولة الأسبوع','Weekly cup')+' · '+Object.keys(j.cup).length+'/7')+
- button('friend',tr('تحدي صديق','Friend challenge'))+button('cloud',tr('الحفظ السحابي','Cloud saves'))+button('back',t('back')))
+ button('friend',tr('تحدي صديق','Friend challenge'))+(remote&&!family.school?button('cloud','Cloud saves'):'')+button('back',t('back')))
  $('puzzle').onclick=()=>play(Feast.daily(),'daily')
- $('cup').onclick=cupView;$('friend').onclick=()=>invite(Math.min(ALL,level));$('cloud').onclick=cloud;$('back').onclick=hide
+ $('cup').onclick=cupView;$('friend').onclick=()=>invite(Math.min(ALL,level));if($('cloud'))$('cloud').onclick=()=>askParent(cloud);$('back').onclick=hide
 }
 $('hubBtn').onclick=hub
 $('albumBtn').onclick=()=>album()
@@ -65,15 +66,15 @@ function invite(n){
  const online=location.protocol==='https:'&&!location.hostname.endsWith('localhost')
  const code='BF-'+n
  show('<h2>'+tr('تحدي صديق','Friend challenge')+'</h2><p>'+tr('شارك الرمز أو أدخل رمز صديقك. النتيجة منفصلة عن الخريطة.','Share this code or enter one. Story progress stays separate.')+'</p><input id="code" aria-label="Challenge" value="'+code+'">'+button('copy',tr('نسخ التحدي','Copy challenge'))+button('join',tr('العب','Play'),false)+'<p id="msg"></p>'+button('back',t('map')))
- if(online)$('code').value=new URL('?challenge='+n,location.href).href
- $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('code').value);$('msg').textContent='✓'}catch{$('code').select()}}
+ if(family.school)$('copy').hidden=true
+ $('copy').onclick=()=>askParent(async()=>{try{await navigator.clipboard.writeText(code);hide()}catch{invite(n)}},()=>invite(n))
  $('join').onclick=()=>{
   const value=$('code').value.trim().match(/(?:^BF-|[?&]challenge=|^)(\d{1,3})$/i),num=Number(value?.[1])
   if(num>=1&&num<=ALL)play(num,'friend');else $('msg').textContent=tr('أدخل رمزًا من BF-1 إلى BF-100','Enter BF-1 through BF-100')
  }
  $('back').onclick=openMap
 }
-const remote=location.protocol==='https:'||['localhost','127.0.0.1'].includes(location.hostname)
+const remote=false // GitHub Pages has no game API.
 async function api(action,data={},key=store.get('bf-token','')){
  if(!remote)throw Error('offline')
  const res=await fetch('/api/'+action,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',...(key?{Authorization:'Bearer '+key}:{})},body:JSON.stringify(data)})
@@ -89,6 +90,7 @@ function cupView(){
  const j=journal(),rounds=Feast.cup()
  show('<h2>'+tr('بطولة الأسبوع','Weekly cup')+'</h2><p>'+tr('٧ ألغاز بدون مساعدات. نقطة لكل لغز مختلف. تبدأ الإثنين بتوقيت UTC.','7 unassisted puzzles. One point per puzzle. Resets Monday UTC.')+'</p><div class="shelf">'+rounds.map(n=>'<button data-round="'+n+'">'+t('level',n)+(j.cup[n]?' ✓':'')+'</button>').join('')+'</div><div id="ranks" class="board"></div>'+button('rank',tr('تسجيل النتيجة باسم عشوائي','Submit with random alias'),false)+button('back',t('back')))
  for(const b of $('panel').querySelectorAll('[data-round]'))b.onclick=()=>play(+b.dataset.round,'cup')
+ if(!remote||family.school){$('rank').remove();$('back').onclick=hub;return}
  const out=$('ranks')
  function ranks(r){
   out.textContent=(r.me?tr('أنت ','You ')+r.me+' · ':'')+(r.top.map(x=>x.name+' '+x.points+'/7').join(' · ')||tr('لا توجد نتائج بعد','No scores yet'))

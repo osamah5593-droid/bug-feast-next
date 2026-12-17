@@ -39,7 +39,7 @@ snapshot() {
   adb exec-out screencap -p > "build/views/$1.png"
 }
 snapshot map
-adb shell input tap 390 1360
+adb shell input tap 390 1000
 sleep 3
 snapshot strawberry
 adb shell input tap 478 1450

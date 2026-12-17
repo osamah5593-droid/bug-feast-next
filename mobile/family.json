@@ -1,0 +1,19 @@
+{
+  "products": {
+    "no_ads": ["No Ads", "$2.99", "Remove breaks. Keep optional rewards."],
+    "all_worlds": ["All four extra worlds", "$4.99", "Start worlds 2 through 5."],
+    "world_2": ["Sunlit Dunes", "$1.99", "Start at level 21."],
+    "world_3": ["Candy Valley", "$1.99", "Start at level 41."],
+    "world_4": ["Coral Cove", "$1.99", "Start at level 61."],
+    "world_5": ["Starfall Sky", "$1.99", "Start at level 81."],
+    "sunset": ["Sunset outfit", "$0.99", "Peach wings and a sunset frame."],
+    "coins_500": ["500 coins", "$0.99", "For costumes, frames and helpers."],
+    "coins_1500": ["1,500 coins", "$1.99", "The same coins you earn in play."],
+    "vip": ["Monthly VIP", "$2.99", "30-day test. No renewal or charge."]
+  },
+  "wheel": [20,40,15,60,25,50,30,75],
+  "vipGift": 50,
+  "breakEvery": 4,
+  "nextGame": "",
+  "schools": ""
+}

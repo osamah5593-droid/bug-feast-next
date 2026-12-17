@@ -1,5 +1,5 @@
 /* ---------- hero ---------- */
-const HCOL={jade:'#13aa96',aurora:'#8a5aff',classic:'#ff4757',bee:'#ffd32a',star:'#3b5bfd',ninja:'#2ed573',crown:'#ff9f1a'};let hid=0;
+const HCOL={cap:'#28c4ae',nova:'#5647c9',peach:'#ff8869',lilac:'#c57de6',jade:'#13aa96',aurora:'#8a5aff',classic:'#ff4757',bee:'#ffd32a',star:'#3b5bfd',ninja:'#2ed573',crown:'#ff9f1a'};let hid=0;
 function hero(mood='idle',cls='',sk=skin){const col=HCOL[sk]||HCOL.classic,k='#2f3542',id='hc'+(++hid);let eyes,mouth,deco='',top='';
  if(mood=='happy'){eyes=`<path d="M30 52q8-10 16 0M54 52q8-10 16 0" stroke="${k}" stroke-width="4.5" fill="none" stroke-linecap="round"/>`;mouth=`<path d="M37 61q13 20 26 0z" fill="${k}" stroke="${k}" stroke-width="2" stroke-linejoin="round"/><path d="M44 69q6 4 12 0" stroke="#ff7a8a" stroke-width="4" stroke-linecap="round"/>`}
  else if(mood=='sad'){eyes=`<circle cx="38" cy="50" r="10" fill="#fff" stroke="${k}" stroke-width="3"/><circle cx="62" cy="50" r="10" fill="#fff" stroke="${k}" stroke-width="3"/><circle cx="38" cy="52" r="3.6" fill="${k}"/><circle cx="62" cy="52" r="3.6" fill="${k}"/><path d="M28 35l12 3M72 35l-12 3" stroke="${k}" stroke-width="3.5" stroke-linecap="round"/>`;mouth=`<ellipse cx="50" cy="70" rx="5.5" ry="7" fill="${k}"/>`}
@@ -7,8 +7,10 @@ function hero(mood='idle',cls='',sk=skin){const col=HCOL[sk]||HCOL.classic,k='#2
  const clip=`<clipPath id="${id}"><ellipse cx="50" cy="60" rx="31" ry="33"/></clipPath>`;
  if(sk=='classic')deco=`<g fill="${k}" opacity=".6"><circle cx="30" cy="79" r="5"/><circle cx="70" cy="79" r="5"/><circle cx="50" cy="87" r="4.5"/></g>`;
  if(sk=='bee'||sk=='jade')deco=`${clip}<g clip-path="url(#${id})" fill="${k}" opacity=".85"><rect x="0" y="75" width="100" height="6"/><rect x="0" y="86" width="100" height="6"/></g>`;
- if(sk=='star'||sk=='aurora')deco=`<g fill="#fff">${[[28,79,5],[72,80,5],[50,88,4]].map(([x,y,r])=>`<path d="${spath(x,y,r,r*.45)}"/>`).join('')}</g>`;
+ if(['star','aurora','nova','peach','lilac'].includes(sk))deco=`<g fill="#fff">${[[28,79,5],[72,80,5],[50,88,4]].map(([x,y,r])=>`<path d="${spath(x,y,r,r*.45)}"/>`).join('')}</g>`;
  if(sk=='ninja')deco=`${clip}<rect x="0" y="33" width="100" height="9" fill="#ff4757" clip-path="url(#${id})"/><path d="M80 36l14-5M80 39l13 4" stroke="#ff4757" stroke-width="4" stroke-linecap="round"/>`;
+ if(sk==='cap')top='<path d="M26 31Q42 4 72 21L73 31Z" fill="#315aff" stroke="#283055" stroke-width="3"/><rect x="17" y="29" width="54" height="7" rx="3" fill="#ffcb43"/>'
+ if(sk==='nova')top='<path d="M50 9L56 22L70 23L59 32L62 45L50 38L38 45L41 32L30 23L44 22Z" fill="#ffca3f" stroke="#503786" stroke-width="3"/>'
  if(sk=='crown')top=`<path d="M36 30V16l7 7 7-11 7 11 7-7v14z" fill="#ffd43b" stroke="#b07d00" stroke-width="2.5" stroke-linejoin="round"/><circle cx="50" cy="22" r="2.4" fill="#ff4757"/>`;
  return`<svg class="hero ${cls}" viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="95" rx="26" ry="4.5" fill="rgba(0,0,0,.2)"/>
 <g stroke="${k}" stroke-width="4" stroke-linecap="round" fill="none"><path d="M21 62l-10-5M21 75l-11 3M79 62l10-5M79 75l11 3M40 29q-5-15-15-17M60 29q5-15 15-17M38 90l-4 5M62 90l4 5"/></g>
@@ -107,7 +109,7 @@ function bug(c,x,y,a,s,col,w,sk=skin){
  c.fillStyle=col;c.beginPath();c.ellipse(0,s*.1,s*.66,s*.84,0,0,7);c.fill();c.stroke();
  c.beginPath();c.moveTo(0,-s*.72);c.lineTo(0,s*.94);c.stroke();
  if(sk=='bee'||sk=='jade'){c.save();c.beginPath();c.ellipse(0,s*.1,s*.66,s*.84,0,0,7);c.clip();c.fillStyle='rgba(30,30,40,.8)';c.fillRect(-s,-s*.2,s*2,s*.22);c.fillRect(-s,s*.3,s*2,s*.22);c.restore()}
- else if(sk=='star'||sk=='aurora'){c.fillStyle='#fff';for(const[px,py]of[[-.3,.2],[.28,-.1],[.25,.45],[-.2,-.35]]){c.beginPath();c.arc(s*px,s*py,s*.1,0,7);c.fill()}}
+ else if(['star','aurora','nova','peach','lilac'].includes(sk)){c.fillStyle='#fff';for(const[px,py]of[[-.3,.2],[.28,-.1],[.25,.45],[-.2,-.35]]){c.beginPath();c.arc(s*px,s*py,s*.1,0,7);c.fill()}}
  else if(s>6&&sk=='classic'){c.fillStyle='rgba(0,0,0,.45)';c.beginPath();c.arc(-s*.3,s*.25,s*.13,0,7);c.arc(s*.3,s*.05,s*.13,0,7);c.fill()}
  if(sk=='ninja'){c.fillStyle='#ff4757';c.fillRect(-s*.45,-s*1.02,s*.9,s*.2);c.fillRect(s*.3,-s*1.02,s*.4,s*.12);c.fillStyle='#fff';c.fillRect(-s*.25,-s*1.0,s*.14,s*.08);c.fillRect(s*.1,-s*1.0,s*.14,s*.08)}
  if(sk=='crown'){c.fillStyle='#ffd43b';c.beginPath();c.moveTo(-s*.38,-s*1.05);c.lineTo(-s*.38,-s*1.45);c.lineTo(-s*.15,-s*1.25);c.lineTo(0,-s*1.55);c.lineTo(s*.15,-s*1.25);c.lineTo(s*.38,-s*1.45);c.lineTo(s*.38,-s*1.05);c.fill()}

@@ -1,6 +1,7 @@
 extends RefCounted
+var family={}
 var save_path: String
-const PRICES={"classic":0,"bee":150,"star":250,"ninja":300,"crown":400,"jade":-1,"aurora":-1,
+const PRICES={"cap":-1,"lilac":-1,"nova":-1,"peach":-1,"sunset":-1,"classic":0,"bee":150,"star":250,"ninja":300,"crown":400,"jade":-1,"aurora":-1,
  "wood":0,"ocean":200,"candy":200,"mint":250,"night":300,"gold":500,
  "mag":60,"shd":80,"x2":50,"queen":110}
 const GIFTS=[20,30,40,50,60,80,150]
@@ -15,6 +16,7 @@ func _init(path="user://feast-v3.json"):
  if FileAccess.file_exists(save_path):
   var saved=JSON.parse_string(FileAccess.get_file_as_string(save_path))
   if saved is Dictionary and valid(saved.get("save")):
+   family=saved.get("family",{})
    apply_save(saved.save)
    sync.merge(saved.get("sync",{}),true)
  refresh()
@@ -40,7 +42,7 @@ func valid(data):
 func save():
  var f=FileAccess.open(save_path+".tmp",FileAccess.WRITE)
  if not f: return false
- f.store_string(JSON.stringify({"save":p,"sync":sync}))
+ f.store_string(JSON.stringify({"save":p,"sync":sync,"family":family}))
  f.close()
  return DirAccess.rename_absolute(ProjectSettings.globalize_path(save_path+".tmp"),ProjectSettings.globalize_path(save_path))==OK
 
@@ -74,14 +76,17 @@ func claim():
 func treasure():
  if p.keys<3: return "Collect three keys for a chest"
  p.keys-=3
- var type=["mag","shd","x2","queen"].pick_random()
- var bonus=randi_range(6,12)*10
+ var type="mag"
+ var bonus=90
  p.pu[type]+=1
  p.coins+=bonus
  save()
  return "+%d coins and one %s" % [bonus,{"mag":"magnet","shd":"shield","x2":"coin boost","queen":"royal bug"}[type]]
 
 func purchase(id,tab):
+ if not tab in ["skin","frame","pu"] or (tab=="pu")!=p.pu.has(id): return false
+ if tab=="frame" and id not in ["wood","ocean","mint","gold","night","candy","sunset"]: return false
+ if tab=="skin" and id not in ["classic","bee","star","ninja","crown","jade","aurora","cap","lilac","peach","nova"]: return false
  if not id in PRICES: return false
  if not id in p.owned:
   if PRICES[id]<0 or p.coins<PRICES[id]: return false
@@ -99,8 +104,8 @@ func finish(mode,lv,stars,moves,doubled,started):
  notice=""
  if mode=="story":
   var prev=int(p.stars.get(str(lv),0))
-  p.level=maxi(int(p.level),lv+1)
   p.stars[str(lv)]=maxi(stars,prev)
+  while p.level<=100 and p.stars.has(str(int(p.level))): p.level+=1
   if stars==3 and prev<3:
    p.keys+=1
    notice="New gold key!"

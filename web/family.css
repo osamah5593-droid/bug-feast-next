@@ -1,0 +1,26 @@
+.family{direction:ltr;color:#222247;text-align:left;font-family:system-ui,sans-serif}
+.family p{font:500 14px/1.4 system-ui;text-align:center;color:#494665;margin:13px 0}
+.ftop,.family .switch,.offerlist button{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ftop strong{font-size:22px;letter-spacing:-.8px}
+.ftop button{background:#e4e1fa;color:#38298a;border-radius:50%;font:700 23px system-ui;width:42px;height:42px;border:none}
+.family .switch,.offerlist button{width:100%;min-height:45px;padding:7px 13px;font:700 14px system-ui;color:#27224c;background:white;border:1px solid #dfdccd;border-radius:15px;margin:5px 0;box-shadow:0 2px #dad1ba}
+.family .switch{background:#dfd9ff}
+.family button b{color:#4d2da2}
+.family .sum,.offer{text-align:center;font-size:28px;font-weight:800;margin:24px 0}
+#answer{height:60px;font:bold 26px system-ui;text-align:center;background:white;border:2px solid #6356c9;color:#2a2854;margin:0 0 15px}
+.offer svg,.shortFilm svg{display:block;width:118px;height:118px;margin:5px auto}
+.shortFilm{text-align:center;background:linear-gradient(#93dfec 70%,#7aeaab 70%);border-radius:26px;color:#213052;padding:22px 0}
+#watch{width:100%;margin:16px 0;accent-color:#6146d5}
+.spinner{width:min(68vw,258px);aspect-ratio:1;position:relative;margin:32px auto 22px}
+#disk{position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(from -22.5deg,#ffcf43 0 45deg,#7057d3 45deg 90deg,#4fd8a4 90deg 135deg,#fb5269 135deg 180deg);box-shadow:0 0 0 6px #27234d,0 10px 0 #efc488;transition:transform 2.4s cubic-bezier(.12,.65,.17,1)}
+#disk b{position:absolute;left:0;top:0;width:100%;height:100%;text-align:center;padding-top:10%;font:900 19px system-ui;transform:rotate(var(--turn))}
+#disk b:nth-child(even){color:white}
+.wheelHero{position:absolute;inset:34%;background:#fff;border-radius:50%}
+.wheelHero svg{width:100%;height:100%}
+.spinner:after{content:'';position:absolute;left:44%;top:-6%;border-top:32px solid #212344;border-inline:15px solid transparent}
+#playBtn{letter-spacing:.4px}
+#mapBot #playBtn{font:900 clamp(18px,5.6vw,26px) system-ui}
+#mapTop #dailyBtn:after{content:'Gifts';position:absolute;top:46px;color:#fff;background:#342761;font:bold 12px system-ui;border-radius:10px;padding:2px 7px}
+#mapTop .key{pointer-events:auto}
+#panel .dailySpin{background:linear-gradient(#9977fc,#6548ca);box-shadow:0 5px #403183}
+@media(prefers-reduced-motion:reduce){#disk{transition:none}}

@@ -51,7 +51,7 @@ jobs:
           test -s public/index.wasm && test -s public/index.pck
           cp mobile/icon.png public/index.png
           mkdir -p public/next public/classic
-          cp web/*.{html,js,css,png} mobile/{levels,guide}.json public/next/
+          cp web/*.{html,js,css,png} mobile/{levels,guide,family}.json public/next/
           echo '<!doctype html><meta name="viewport" content="width=device-width"><meta http-equiv="refresh" content="0;url=../next/"><a href="../next/">Play Bug Feast Next</a>' > public/classic/index.html
           sed -i 's@</head>@<script>if(!document.createElement("canvas").getContext("webgl2"))location.replace("./next/"+location.search)</script></head>@' public/index.html
           ls -lh public

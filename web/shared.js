@@ -71,3 +71,5 @@ pu.queen??=1
 PU.push(['queen','',110,'<svg viewBox="0 0 24 24"><path d="M3 6l5 5 4-8 4 8 5-5-2 13H5Z" fill="#ffc93c" stroke="#803a2a" stroke-width="1.7"/><circle cx="12" cy="14" r="2" fill="#f34578"/></svg>'])
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 let mode='story'
+
+Object.assign(TX.en,{cap:'Sky cap',lilac:'Lilac',nova:'Nova',peach:'Peach',sunset:'Sunset'})

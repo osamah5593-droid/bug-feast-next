@@ -12,8 +12,8 @@ const WORLDS=["Dewdrop Grove","Sunlit Dunes","Candy Valley","Coral Cove","Starfa
 const SKY=["87dbe9","ffbd88","f5b7d9","428cd1","383474"]
 const HILLS=["54c597","e69457","da72b5","187fa2","5750a5"]
 const FORE=["268c77","c66d4d","a85395","1f597e","303765"]
-const SKINS={"classic":"ff514c","bee":"ffbe32","star":"429ff8","ninja":"41ba92","crown":"ff9f1a","jade":"0ab998","aurora":"a075ff"}
-const FRAMES={"wood":"df9651","ocean":"399ddb","candy":"f071a6","mint":"42c9a2","night":"524193","gold":"edbb3c"}
+const SKINS={"cap":"21bfac","lilac":"ca83ee","nova":"5756cf","peach":"ff8869","classic":"ff514c","bee":"ffbe32","star":"429ff8","ninja":"41ba92","crown":"ff9f1a","jade":"0ab998","aurora":"a075ff"}
+const FRAMES={"sunset":"fc7c54","wood":"df9651","ocean":"399ddb","candy":"f071a6","mint":"42c9a2","night":"524193","gold":"edbb3c"}
 var styles={}
 var regular: Font
 var bold: Font
@@ -110,6 +110,13 @@ func mascot(pos: Vector2,r: float,skin: String,mood="happy",tilt=0.0):
   if skin in ["star","aurora"]: star(Vector2(19*side,10),5,PAPER)
  if skin in ["bee","jade"]:
   line(Vector2(-15,18),Vector2(15,18),INK,5)
+ if skin=="cap":
+  rect(-21,-29,43,12,Color("285ad6"),6)
+  rect(-30,-21,45,6,HONEY,3)
+ if skin in ["lilac","nova","peach"]:
+  for side in [-1,1]:
+   star(Vector2(20*side,-17),8,WHITE if skin!="nova" else HONEY)
+  if skin=="nova": star(Vector2(0,-25),11,HONEY)
  if skin=="ninja": rect(-26,-14,52,13,INK,6)
  if skin=="crown":
   draw_colored_polygon(PackedVector2Array([Vector2(-12,-22),Vector2(-15,-37),Vector2(-7,-32),Vector2(0,-42),Vector2(7,-32),Vector2(15,-37),Vector2(12,-22)]),HONEY)
@@ -141,7 +148,7 @@ func beetle(f,r,skin):
  dot(Vector2(-0.04,0.0),0.71,shell)
  line(Vector2(-0.77,0),Vector2(0.65,0),INK,0.13)
  if skin=="bee" or skin=="jade": line(Vector2(-0.15,-0.65),Vector2(-0.15,0.65),INK,0.32)
- elif skin=="star" or skin=="aurora": star(Vector2.ZERO,0.65,WHITE)
+ elif skin in ["star","aurora","nova","lilac","peach"]: star(Vector2.ZERO,0.65,WHITE)
  elif skin=="ninja": line(Vector2(0.9,-0.42),Vector2(0.9,0.42),CORAL,0.22)
  else:
   dot(Vector2(-0.3,-0.35),0.15,INK)

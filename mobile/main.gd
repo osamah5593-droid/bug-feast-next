@@ -7,6 +7,7 @@ const TOOLS=["mag","shd","x2","queen"]
 const TITLES={"mag":"Magnet","shd":"Shield","x2":"2x coins","queen":"Queen"}
 const APP_URL="" # Optional HTTPS root of the first-party service
 var profile=Profile.new()
+var family=preload("res://family.gd").new(self)
 var audio=Music.new()
 var levels=JSON.parse_string(FileAccess.get_file_as_string("res://levels.json"))
 var guides=JSON.parse_string(FileAccess.get_file_as_string("res://guide.json"))
@@ -14,6 +15,8 @@ var board
 var lv=1
 var mode="story"
 var screen="map"
+var lobby=true
+var tremor=0.0
 var tab="skin"
 var page=0
 var shelf=0
@@ -90,6 +93,7 @@ func change(next):
 
 func home():
  profile.refresh()
+ family.refresh()
  page=floori((mini(100,int(p.level))-1)/5.0)
  friend=mini(100,int(p.level))
  board=null
@@ -100,6 +104,12 @@ func say(message):
  toast_time=2.25
 
 func start(number,variant="story"):
+ if variant=="story" and not family.allowed(int(number)):
+  say("Clear the previous stage first")
+  return
+ if family.data.school: variant="trial"
+ family.rewarded=false
+ family.due=false
  lv=int(number)
  mode=variant
  stage_day=profile.day()
@@ -122,15 +132,22 @@ func start(number,variant="story"):
 
 func _notification(what):
  if what==NOTIFICATION_APPLICATION_PAUSED or what==NOTIFICATION_APPLICATION_FOCUS_OUT:
+  if is_instance_valid(family): family.leave()
   if screen=="play": change("pause")
   if is_instance_valid(audio): audio.process_mode=Node.PROCESS_MODE_DISABLED
   if profile: profile.save()
  elif what==NOTIFICATION_APPLICATION_RESUMED or what==NOTIFICATION_APPLICATION_FOCUS_IN:
+  if is_instance_valid(family): family.refresh()
   if is_instance_valid(audio): audio.process_mode=Node.PROCESS_MODE_INHERIT
  elif what==NOTIFICATION_WM_GO_BACK_REQUEST: back()
 
 func back():
- if screen=="map": get_tree().quit()
+ if screen=="parent": family.cancel_gate()
+ elif screen=="clip": family.end_clip(false)
+ elif screen=="map" and not lobby:
+  lobby=true
+  home()
+ elif screen=="map": get_tree().quit()
  elif screen=="play": change("pause")
  elif screen in ["rules","pause"]: change("play")
  elif screen in ["friend","cup","cloud"]: change("quests")
@@ -161,23 +178,41 @@ func action(id):
  var args=id.split(":")
  var key=args[0]
  var arg=args[1] if args.size()>1 else ""
+ if family.action(key,arg): return
+ if key in ["cloud","rank","scores","share"]:
+  if family.data.school: say("Unavailable in classroom mode")
+  else: family.protect(key)
+  return
  match key:
   "trials": change("trials")
   "trial": start(int(arg),"trial")
+  "levels":
+   lobby=false
+   home()
+  "lobby":
+   lobby=true
+   home()
   "play": start(mini(100,int(p.level)))
   "stage":
-   if int(arg)<=p.level: start(int(arg))
+   if family.allowed(int(arg)): start(int(arg))
    else: say("Clear the previous stage first")
   "prev","next":
    var dir=1 if key=="next" else -1
-   if screen=="map": page=clampi(page+dir,0,19)
+   if screen=="map":
+    lobby=false
+    page=clampi(page+dir,0,19)
    elif screen=="album": shelf=clampi(shelf+dir,0,8)
   "go":
-   if mode=="story" and lv<100: start(lv+1)
+   if family.due and not family.quiet():
+    family.begin_clip("break")
+    return
+   if mode=="story" and lv<100 and family.allowed(lv+1): start(lv+1)
    elif mode=="story": home()
    elif mode=="trial": change("trials")
    else: change("quests")
-  "home": home()
+  "home":
+   lobby=false
+   home()
   "back": back()
   "pause","settings","rules","shop","cup","quests","album":
    if key=="album": shelf=0
@@ -196,21 +231,19 @@ func action(id):
   "tool": helper(arg)
   "tab": tab=arg
   "buy":
-   if profile.purchase(arg,tab): say("Added to your tray" if tab=="pu" else "Equipped!")
+   if arg in p.owned:
+    if profile.purchase(arg,tab): say("Equipped!")
+   elif family.data.school: say("No purchases in classroom mode")
    elif Profile.PRICES[arg]<0: say("Win 5 in a row" if arg=="jade" else "Master 25 stages")
+   elif p.coins>=Profile.PRICES[arg]: family.protect("coins:"+tab+":"+arg)
    else: say("Collect more coins")
   "daily": start(profile.daily(),"daily")
   "round": start(int(arg),"cup")
-  "gift":
-   var value=profile.claim()
-   say("+%d daily coins" % value if value else "Gift claimed. See you tomorrow!")
-  "chest": say(profile.treasure())
+  "gift": change("gifts")
+  "chest": say(profile.treasure() if not family.data.school else "Classroom mode")
   "friend":
    if screen=="win": friend=lv
    change("friend")
-  "share":
-   DisplayServer.clipboard_set("BF-%03d" % friend)
-   say("Challenge code copied")
   "join": start(friend,"friend")
   "digit":
    if arg=="del": friend=floori(friend/10.0)
@@ -224,7 +257,6 @@ func action(id):
    audio.sfx=p.opt.sfx
    audio.tone(81)
    profile.save()
-  "cloud": cloud()
   "host":
    if busy: return
    change("host")
@@ -244,7 +276,7 @@ func action(id):
    DisplayServer.clipboard_set(entry.text)
    say("Keep your recovery code private")
   "paste": entry.text=DisplayServer.clipboard_get().strip_edges()
-  "save","load","rank","scores": online(key)
+  "save","load": online(key)
 
 func choose(k):
  if board.state!="play": return
@@ -264,6 +296,7 @@ func choose(k):
 
 func helper(id):
  if mode=="trial": return say("Practice saves helpers for story mode")
+ if family.data.school or mode=="trial": return say("Practice uses no helpers")
  if mode=="cup": return say("No helpers in the Weekly Cup")
  if p.pu[id]<1: return say("Find more helpers in the shop")
  match id:
@@ -288,12 +321,15 @@ func helper(id):
 func finish():
  medals=1 if expanded or shielded else (2 if helped else 3)
  earnings=profile.finish(mode,lv,medals,board.moves,doubled,stage_day)
+ family.on_win()
  change("win")
  audio.tone(84)
  for k in 70:
   pieces.append([Vector2(195,312),Vector2(randf_range(-210,210),randf_range(-350,40)),randf_range(0.6,1.7),pal[k%8],true])
 
 func _process(dt):
+ family.tick(dt)
+ tremor=maxf(0,tremor-dt)
  age+=dt
  clock+=dt
  toast_time-=dt
@@ -326,7 +362,9 @@ func _process(dt):
       pieces.append([Vector2(195,536),Vector2(randf_range(-110,110),randf_range(-180,0)),0.48,HONEY,true])
     "key": say("Golden key found!")
     "hive": say("Hive opened an extra slot!")
-    "crack": audio.tone(54)
+    "crack":
+     tremor=0.14
+     audio.tone(54)
   if dirty:
    grid_texture.update(grid_img)
    dirty=false
@@ -348,14 +386,21 @@ func _process(dt):
 
 func _draw():
  hit.clear()
- if screen=="map": draw_map()
- elif board and screen in ["play","win","loss","pause","rules"]: draw_game()
+ if screen=="map":
+  RenderingServer.canvas_item_set_transform(get_canvas_item(),transform)
+  draw_map()
+ elif board and screen in ["play","win","loss","pause","rules"]:
+  if tremor>0 and screen=="play" and p.opt.sfx:
+   var shift=Vector2(sin(tremor*120),cos(tremor*100))*tremor*19
+   RenderingServer.canvas_item_set_transform(get_canvas_item(),transform.translated(shift))
+  else: RenderingServer.canvas_item_set_transform(get_canvas_item(),transform)
+  draw_game()
  else: landscape(int(page/4.0))
  if screen not in ["map","play"]:
   hit.clear()
   draw_rect(Rect2(-400,-400,1200,1800),Color(0.055,0.06,0.18,0.65))
   if screen in ["win","loss","pause","rules"]: dialog()
-  else: journal()
+  elif not family.draw(): journal()
  for a in pieces:
   if a[4]: star(a[0],5,a[3])
   else: draw_rect(Rect2(a[0],Vector2(4,4)),a[3])
@@ -365,6 +410,29 @@ func _draw():
   label(toast,195,y+20,14,WHITE,true,326)
  if age<0.14:
   draw_rect(Rect2(-400,-400,1200,1800),Color(0.98,0.95,0.81,(1-age/0.14)*0.45))
+
+func draw_lobby():
+ label("BUG FEAST",195,158,48,INK)
+ label("BUG FEAST",195,153,48,PAPER)
+ card(144,186,102,31,PURPLE,15)
+ label("N E X T",195,201,17,WHITE)
+ var leap=absf(sin(clock*2))
+ rect(128+leap*18,422,134-leap*36,13,Color(0.07,0.14,0.28,0.20),7)
+ for side in [-1,1]:
+  star(Vector2(195+side*121,288+12*sin(clock*3+side)),19,HONEY)
+  star(Vector2(195+side*145,319+7*cos(clock*3+side)),8,PAPER)
+  coin(Vector2(195+side*116,378+7*sin(clock*2+side)),14)
+  for j in 3:
+   dot(Vector2(195+side*(49+leap*(21+17*j)),426-leap*(6+j*5)),(7+j)*(1-leap),Color(1,1,1,0.55))
+ mascot(Vector2(195,358-29*leap),65,p.skin,"happy",sin(clock*2)*0.1)
+ button("play","PRACTICE" if family.data.school else "PLAY",55,463,280,73,CORAL,WHITE,35)
+ draw_colored_polygon(PackedVector2Array([Vector2(83,486),Vector2(83,514),Vector2(104,500)]),PAPER)
+ rect(95,556,200,32,INK,16)
+ label("Level %d  •  %s"%[mini(100,int(p.level)),WORLDS[world]],195,572,14,WHITE,true,188)
+ button("shop","Shop",24,625,100,51)
+ button("levels","Map",136,625,118,51,PURPLE,WHITE,19)
+ button("wardrobe","Heroes",266,625,100,51)
+ button("trials","Try new stages",87,710,216,46,HONEY,INK,17)
 
 func draw_map():
  landscape(world)
@@ -378,7 +446,12 @@ func draw_map():
  button("chest","",185,54,82,41)
  golden_key(Vector2(204,75),0.85)
  label("%d/3"%mini(3,int(p.keys)),239,75,15)
- button("gift","Gift" if p.daily.last!=str(profile.day()) else "Claimed",278,54,96,41,HONEY)
+ button("gift","Gifts" if p.daily.last!=str(profile.day()) else "Spin",278,54,96,41,HONEY)
+ if family.data.school: label("CLASSROOM",195,42,11,INK)
+ if lobby:
+  draw_lobby()
+  return
+ button("lobby","Home",16,192,66,41,WHITE,INK,14)
  var shade=Color("fff6d9")
  label("BUG FEAST NEXT",195,133,34,INK)
  label("BUG FEAST NEXT",195,129,34,shade)
@@ -395,7 +468,7 @@ func draw_map():
   var pos=pts[k]
   var num=page*5+k+1
   var current=num==mini(int(p.level),100)
-  var locked=num>p.level
+  var locked=not family.allowed(num)
   var col=HONEY if current else (Color("c3d6d3") if locked else GREEN)
   if current:
    dot(pos,38+sin(clock*4)*2,Color(1,0.95,0.67,0.6))
@@ -415,6 +488,11 @@ func draw_map():
  button("album","Album",23,735,102,49)
  button("quests","Challenges",134,735,122,49,PURPLE,WHITE)
  button("shop","Shop",265,735,102,49)
+ button("wardrobe","Heroes",16,521,79,44,WHITE,INK,14)
+ mascot(Vector2(54,490+sin(clock*5)*3),19,p.skin)
+ if p.level==1:
+  var bounce=6*sin(clock*5)
+  draw_colored_polygon(PackedVector2Array([Vector2(42,623+bounce),Vector2(66,623+bounce),Vector2(54,640+bounce)]),HONEY)
 
 func advice():
  if board.queen_time>0: return "Royal bugs  /  %ds" % ceili(board.queen_time)
@@ -535,6 +613,8 @@ func draw_game():
    continue
   if guide.size()>board.moves.size() and k==int(guide[board.moves.size()]) and board.reason(k)=="":
    rect(x-4,704,91,53,HONEY.lightened(0.25+sin(clock*6)*0.22),13)
+   var y=694+sin(clock*6)*6
+   draw_colored_polygon(PackedVector2Array([Vector2(x+25,y-8),Vector2(x+58,y-8),Vector2(x+41,y+12)]),HONEY)
    star(Vector2(x+6,702),10,HONEY)
   for j in mini(3,col.size()):
    box(col[j],x,[709,759,786][j],83,[43,21,17][j],j==0,j>0 and board.rule.get("mystery",false))
@@ -556,13 +636,17 @@ func dialog():
   label(levels[lv-1].e+"  /  +%d coins"%earnings,195,381,19)
   label(profile.notice if profile.notice else ("Mastered!" if medals==3 else "Try again without helpers"),195,410,15,MUTED)
   button("go",("Next stage" if lv<100 else "Finish") if mode=="story" else ("Try new stages" if mode=="trial" else "Challenges"),46,442,298,53,CORAL,WHITE)
-  button("friend","Challenge a friend",46,510,298,44)
+  if mode=="story" and family.data.ads and not family.rewarded and not doubled and not family.data.school:
+   button("ad:double","Optional clip • Double coins",46,510,298,44,HONEY)
+  elif not family.data.school: button("friend","Challenge a friend",46,510,298,44)
   button("retry","Replay",46,572,142,44)
   button("home","Map",202,572,142,44)
  elif screen=="loss":
   label("No box can eat from here.",195,340,18)
   label("Try revealing a different colour first.",195,376,15,MUTED)
-  if not expanded and mode!="cup": button("continue","Open one extra slot",46,432,298,48,HONEY)
+  if not expanded and mode!="cup":
+   if family.data.ads and not family.data.school and mode=="story": button("ad:retry","Optional clip • Extra slot",46,432,298,48,HONEY)
+   else: button("continue","Open one extra slot",46,432,298,48,HONEY)
   button("retry","Try again",46,498,298,48,CORAL,WHITE)
   button("home","Map",46,564,298,44)
  else:
@@ -597,7 +681,8 @@ func journal():
    mascot(Vector2(195,232),47,p.skin)
    button("music","Music   /   "+("On" if p.opt.music else "Off"),40,315,310,53)
    button("sound","Sound & haptics   /   "+("On" if p.opt.sfx else "Off"),40,388,310,53)
-   button("cloud","Cloud saves",40,461,310,53)
+   button("parents","Grown-ups",40,461,310,53,HONEY)
+   if not family.data.school: button("cloud","Cloud saves",40,602,310,44)
    label("Your progress is saved on this device.",195,568,14,MUTED)
    label("BUG FEAST    /    3.0",195,673,13,MUTED)
   "album":
@@ -625,29 +710,30 @@ func journal():
     var key=["skin","frame","pu"][j]
     button("tab:"+key,["Bugs","Frames","Helpers"][j],31+j*111,204,105,40,PURPLE if key==tab else WHITE,WHITE if key==tab else INK,14)
    var ids={"skin":SKINS.keys(),"frame":FRAMES.keys(),"pu":TOOLS}[tab]
+   ids=ids.filter(func(k): return Profile.PRICES[k]>=0 or k in p.owned or k in ["jade","aurora"])
    for j in ids.size():
     var id=ids[j]
     var x=34+j%2*165
-    var y=264+floori(j/2.0)*106
+    var y=264+floori(j/2.0)*80
     var owned=id in p.owned
     var equipped=tab!="pu" and p[tab]==id
-    card(x,y,156,92,Color("bcf1da") if equipped else WHITE,15)
-    if tab=="skin": mascot(Vector2(x+27,y+43),18,id)
+    card(x,y,156,70,Color("bcf1da") if equipped else WHITE,15)
+    if tab=="skin": mascot(Vector2(x+27,y+35),18,id)
     elif tab=="frame":
-     rect(x+9,y+23,39,39,Color(FRAMES[id]),7)
-     rect(x+15,y+29,27,27,PAPER,4)
+     rect(x+9,y+16,39,39,Color(FRAMES[id]),7)
+     rect(x+15,y+22,27,27,PAPER,4)
     else:
      dot(Vector2(x+28,y+41),20,HONEY)
      label(int(p.pu[id]),x+28,y+41,15)
-    label(TITLES.get(id,id.capitalize()),x+101,y+27,14,INK,true,99)
+    label(TITLES.get(id,id.capitalize()),x+101,y+21,14,INK,true,99)
     var msg=str(Profile.PRICES[id])+" coins"
     if owned: msg="Equipped" if equipped else "Use"
     elif Profile.PRICES[id]<0: msg="5-win streak" if id=="jade" else "25 perfect"
-    label(msg,x+101,y+59,13,MUTED,true,94)
-    target("buy:"+id,x,y,156,94)
+    label(msg,x+101,y+48,13,MUTED,true,94)
+    target("buy:"+id,x,y,156,74)
    if tab=="pu":
     for i in 4: label(["Magnet returns one sleeping box.","Shield opens a slot when stuck.","2x coins doubles your next reward.","Queen eats all colours for 3 seconds."][i],195,516+i*33,15,MUTED)
-   elif tab=="skin": label("Tap any bug to buy or equip it.",195,710,14,MUTED)
+   elif tab=="skin" and ids.size()<11: label("Three story wins unlock the cap.",195,708,14,MUTED)
   "quests":
    label("WIN STREAK    "+str(int(l.run)),195,176,16,PURPLE)
    rect(34,206,322,110,Color("e1eee3"),15)

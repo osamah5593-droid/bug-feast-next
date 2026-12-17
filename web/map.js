@@ -38,7 +38,7 @@ const DECOR={
 };
 function drawMap(keep){
  $('hubBtn').textContent=tr('التحديات','Challenges');$('albumBtn').textContent=tr('الألبوم','Album');const wrap=$('trail'),sc=$('mapScroll');const fromBot=sc.scrollHeight-sc.scrollTop;
- mapTotal=Math.min(ALL,Math.max(30,Math.ceil((level+12)/10)*10));mapH=SKY+mapTotal*STEP+BOT-STEP/2;wrap.style.height=mapH+'px';mapW=wrap.clientWidth||360;
+ mapTotal=family.school||family.orders.some(id=>id.includes("world"))?ALL:Math.min(ALL,Math.max(30,Math.ceil((level+12)/10)*10));mapH=SKY+mapTotal*STEP+BOT-STEP/2;wrap.style.height=mapH+'px';mapW=wrap.clientWidth||360;
  const P=[];for(let i=0;i<=mapTotal+1;i++)P.push(mpos(Math.max(1,i)));
  P[0]={x:mapW*.5,y:mapH+40};P[mapTotal+1]={x:mapW*.5,y:mpos(mapTotal).y-STEP*1.2};
  // trail segments (Catmull-Rom → Bézier)
@@ -95,16 +95,16 @@ function drawMap(keep){
  const sv=$('world');sv.setAttribute('viewBox',`0 0 ${mapW} ${mapH}`);sv.innerHTML=svg;
  wrap.querySelectorAll('.lv,.me,.sign').forEach(e=>e.remove());
  let h=signs.map(s=>`<div class="sign" style="left:${s.x}px;top:${s.y}px"><span>${t(s.n)}</span><i></i></div>`).join('');
- for(let i=1;i<=mapTotal;i++){const p=mpos(i),c=i<level?'done':i==level?'cur':'lock';
-  h+=`<button class="lv ${c} ${i%10===0?'special':''}" style="left:${p.x}px;top:${p.y}px" data-lv="${i}" ${i>level?'disabled aria-label="'+t('locked',i)+'"':'aria-label="'+t('level',i)+'"'}>${i}${i<level?`<span class="st">${[1,2,3].map(k=>`<i${k>(stars[i]||1)?' class="o"':''}></i>`).join('')}</span>`:''}</button>`}
+ for(let i=1;i<=mapTotal;i++){const p=mpos(i),c=stars[i]?'done':openLevel(i)?'cur':'lock';
+  h+=`<button class="lv ${c} ${i%10===0?'special':''}" style="left:${p.x}px;top:${p.y}px" data-lv="${i}" ${!openLevel(i)?'disabled aria-label="'+t('locked',i)+'"':'aria-label="'+t('level',i)+'"'}>${i}${stars[i]?`<span class="st">${[1,2,3].map(k=>`<i${k>(stars[i]||1)?' class="o"':''}></i>`).join('')}</span>`:''}</button>`}
  const cp=mpos(Math.min(level,ALL));h+=hero('idle','me').replace('class="hero me"',`class="hero me" style="left:${cp.x}px;top:${cp.y-110}px"`);
  wrap.insertAdjacentHTML('beforeend',h);
- setCoins(coins);const pb=$('playBtn');pb.innerHTML=level>ALL?'🏆':PLAY+' '+level;pb.setAttribute('aria-label',level>ALL?t('allDone'):t('playLv',level));
+ setCoins(coins);const pb=$('playBtn');pb.innerHTML=level>ALL?'🏆':PLAY+' '+(family.school?'Practice':'Play')+' '+level;pb.setAttribute('aria-label',level>ALL?t('allDone'):t('playLv',level));
  const cb=$('chestBtn');cb.textContent=Math.min(keys,3)+'/3';cb.classList.toggle('full',keys>=3);$('heroBtn').innerHTML=hero('idle');
  if(keep)sc.scrollTop=sc.scrollHeight-fromBot;
 }
 function openMap(){mode='story';if(S)S.state='map';paused=false;hide();$('map').classList.remove('hide');drawMap();dailyDot();
  const sc=$('mapScroll');sc.scrollTop=mpos(Math.min(level,ALL)).y-sc.clientHeight*.6}
-function play(n,type='story'){mode=type;hide();$('map').classList.add('hide');build(n)}
+function play(n,type='story'){if(type==='story'&&!openLevel(n))return;mode=family.school?'trial':type;hide();$('map').classList.add('hide');build(n)}
 $('trail').addEventListener('click',e=>{const b=e.target.closest('.lv');if(b&&!b.disabled)play(+b.dataset.lv)});
 $('playBtn').onclick=()=>play(Math.min(level,ALL));
