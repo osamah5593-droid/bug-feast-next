@@ -8,7 +8,7 @@ An English, portrait puzzle game for Android and iPhone. Match the colours along
 
 **[Play Bug Feast](https://osamah5593-droid.github.io/bug-feast-next/)** in portrait mode. Tap PLAY, then the highlighted sky-blue box. The web edition uses the same game and levels as the mobile apps. It stores progress in the current browser separately from the installed apps. Allow the engine to download on first launch.
 
-Browsers without WebGL 2 automatically open the [classic 2D edition](https://osamah5593-droid.github.io/bug-feast-next/classic/), which has the original rules and a separate save.
+Open [Try new stages](https://osamah5593-droid.github.io/bug-feast-next/next/?try=all) to try eight practice puzzles. Practice keeps story progress and inventory intact. Both editions use the same level data, guides and flight timing. Browsers without WebGL 2 open the [Canvas edition](https://osamah5593-droid.github.io/bug-feast-next/next/), which has a separate local save. The old classic URL redirects there too. For a local Canvas build, copy mobile/levels.json and mobile/guide.json to a temporary copy of web/ and serve it over HTTP. Run node tests/levels.js followed by node web/check.cjs to replay all levels at both speeds.
 
 ## Play on a phone
 

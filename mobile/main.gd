@@ -2,6 +2,7 @@ extends "res://art.gd"
 const Board=preload("res://board.gd")
 const Profile=preload("res://profile.gd")
 const Music=preload("res://audio.gd")
+const TRIALS={10:"Honey hive",21:"Hidden colours",25:"Key hunt",41:"Linked pair",46:"Split colours",61:"Deep freeze",65:"Armour",100:"Final feast"}
 const TOOLS=["mag","shd","x2","queen"]
 const TITLES={"mag":"Magnet","shd":"Shield","x2":"2x coins","queen":"Queen"}
 const APP_URL="" # Optional HTTPS root of the first-party service
@@ -114,7 +115,8 @@ func start(number,variant="story"):
  doubled=false
  last_sound=0
  change("play")
- if mode=="cup": say("Weekly Cup  /  no helpers")
+ if mode=="trial": change("rules")
+ elif mode=="cup": say("Weekly Cup  /  no helpers")
  elif lv%10==0: say("Hive stage  /  +75 first clear")
  elif lv in [21,25,41,46,61,65,81]: change("rules")
 
@@ -160,6 +162,8 @@ func action(id):
  var key=args[0]
  var arg=args[1] if args.size()>1 else ""
  match key:
+  "trials": change("trials")
+  "trial": start(int(arg),"trial")
   "play": start(mini(100,int(p.level)))
   "stage":
    if int(arg)<=p.level: start(int(arg))
@@ -171,6 +175,7 @@ func action(id):
   "go":
    if mode=="story" and lv<100: start(lv+1)
    elif mode=="story": home()
+   elif mode=="trial": change("trials")
    else: change("quests")
   "home": home()
   "back": back()
@@ -258,6 +263,7 @@ func choose(k):
  toast_time=0
 
 func helper(id):
+ if mode=="trial": return say("Practice saves helpers for story mode")
  if mode=="cup": return say("No helpers in the Weekly Cup")
  if p.pu[id]<1: return say("Find more helpers in the shop")
  match id:
@@ -326,7 +332,7 @@ func _process(dt):
    dirty=false
   if board.state=="win": finish()
   elif board.state=="stuck":
-   if mode!="cup" and p.pu.shd>0 and not shielded:
+   if mode not in ["cup","trial"] and p.pu.shd>0 and not shielded:
     p.pu.shd-=1
     shielded=true
     board.extra_slot()
@@ -374,10 +380,11 @@ func draw_map():
  label("%d/3"%mini(3,int(p.keys)),239,75,15)
  button("gift","Gift" if p.daily.last!=str(profile.day()) else "Claimed",278,54,96,41,HONEY)
  var shade=Color("fff6d9")
- label("BUG FEAST",195,149,45,INK)
- label("BUG FEAST",195,144,45,shade)
- rect(89,179,212,30,INK,15)
- label("%02d   /   %s" % [world+1,WORLDS[world].to_upper()],195,194,13,WHITE)
+ label("BUG FEAST NEXT",195,133,34,INK)
+ label("BUG FEAST NEXT",195,129,34,shade)
+ rect(89,155,212,26,INK,13)
+ label("%02d   /   %s" % [world+1,WORLDS[world].to_upper()],195,168,13,WHITE)
+ button("trials","Try new stages",91,192,208,41,HONEY,INK,17)
  var pts=[]
  for k in 5: pts.append(Vector2(195+97*sin(k*1.6+0.2),591-k*79))
  for k in 4:
@@ -458,7 +465,7 @@ func draw_game():
  landscape(world,false)
  button("pause","II",14,53,45,42)
  rect(77,53,236,42,INK,20)
- var title={"story":"LEVEL","cup":"CUP","daily":"DAILY","friend":"FRIEND"}[mode]
+ var title={"story":"LEVEL","cup":"CUP","daily":"DAILY","friend":"FRIEND","trial":"PRACTICE"}[mode]
  label("%s %d   /   %s"%[title,lv,levels[lv-1].e],195,74,16,WHITE,true,215)
  button("time","2x",331,53,45,42,HONEY if twice else WHITE)
  rect(38,108,270,10,INK,5)
@@ -548,7 +555,7 @@ func dialog():
   for k in 3: star(Vector2(144+51*k,325+abs(k-1)*6),25,HONEY if k<medals else Color("d3cdca"))
   label(levels[lv-1].e+"  /  +%d coins"%earnings,195,381,19)
   label(profile.notice if profile.notice else ("Mastered!" if medals==3 else "Try again without helpers"),195,410,15,MUTED)
-  button("go",("Next stage" if lv<100 else "Finish") if mode=="story" else "Challenges",46,442,298,53,CORAL,WHITE)
+  button("go",("Next stage" if lv<100 else "Finish") if mode=="story" else ("Try new stages" if mode=="trial" else "Challenges"),46,442,298,53,CORAL,WHITE)
   button("friend","Challenge a friend",46,510,298,44)
   button("retry","Replay",46,572,142,44)
   button("home","Map",202,572,142,44)
@@ -567,12 +574,25 @@ func dialog():
   button("home","Map",202,570,142,44)
 
 func journal():
- var title={"shop":"Feast Shop","album":"Picture album","settings":"Settings","friend":"Play a friend","cup":"Weekly Cup","cloud":"Cloud saves","host":"Server address","quests":"Challenges"}[screen]
+ var title={"trials":"Try new stages","shop":"Feast Shop","album":"Picture album","settings":"Settings","friend":"Play a friend","cup":"Weekly Cup","cloud":"Cloud saves","host":"Server address","quests":"Challenges"}[screen]
  card(15,84,360,664,PAPER,26,7)
  label(title,195,127,26)
  button("back","<",30,105,41,38,WHITE)
  var l=p.log
  match screen:
+  "trials":
+   label("Practice without changing your story progress.",195,172,14,MUTED)
+   var index=0
+   for number in TRIALS:
+    var x=33+index%2*166
+    var y=202+floori(index/2.0)*130
+    card(x,y,158,116,WHITE,17)
+    draw_texture_rect(picture(number,levels),Rect2(x+45,y+8,68,68),false)
+    rect(x+6,y+7,35,23,PURPLE,10)
+    label(number,x+23,y+18,13,WHITE)
+    label(TRIALS[number],x+79,y+95,15)
+    target("trial:"+str(number),x,y,158,119)
+    index+=1
   "settings":
    mascot(Vector2(195,232),47,p.skin)
    button("music","Music   /   "+("On" if p.opt.music else "Off"),40,315,310,53)
