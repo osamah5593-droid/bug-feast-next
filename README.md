@@ -4,6 +4,12 @@ An English, portrait puzzle game for Android and iPhone. Match the colours along
 
 **[Mobile builds](https://github.com/osamah5593-droid/bug-feast-next/releases) · [Build history](https://github.com/osamah5593-droid/bug-feast-next/actions/workflows/mobile.yml)**
 
+## Try in Safari
+
+**[Play Bug Feast](https://osamah5593-droid.github.io/bug-feast-next/)** in portrait mode. Tap PLAY, then the highlighted sky-blue box. The web edition uses the same game and levels as the mobile apps. It stores progress in the current browser separately from the installed apps. Allow the engine to download on first launch.
+
+Browsers without WebGL 2 automatically open the [classic 2D edition](https://osamah5593-droid.github.io/bug-feast-next/classic/), which has the original rules and a separate save.
+
 ## Play on a phone
 
 - Android test builds are development-signed APKs. The preview signing key is temporary. A later preview may need a fresh installation, so save progress first.
