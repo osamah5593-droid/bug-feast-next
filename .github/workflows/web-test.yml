@@ -1,0 +1,60 @@
+name: Check live game on mobile WebKit
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/web-test.yml']
+permissions: {}
+jobs:
+  webkit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Prepare WebKit
+        run: |
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps webkit
+      - name: Exercise touch input on the public site
+        env:
+          LIBGL_ALWAYS_SOFTWARE: 1
+          WEBKIT_DISABLE_DMABUF_RENDERER: 1
+        run: |
+          mkdir -p views
+          cat > test.cjs <<'JS'
+          const {webkit}=require('playwright')
+          ;(async()=>{
+            const browser=await webkit.launch({headless:false})
+            const page=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:390,height:844},deviceScaleFactor:2})
+            page.on('pageerror',e=>console.log(e.message))
+            page.on('console',m=>console.log(m.text().slice(0,240)))
+            try{
+              let url='https://osamah5593-droid.github.io/bug-feast-next/'
+              const res=await page.goto(url,{timeout:90000})
+              console.log('Page status',res.status())
+              if(!res.ok()) throw Error('Game not published')
+              await page.locator('#status').waitFor({state:'hidden',timeout:90000})
+              await page.waitForTimeout(2800)
+              const shot=async name=>page.screenshot({path:'views/'+name+'.png',scale:'css'})
+              let map=await shot('map')
+              await page.touchscreen.tap(195,681)
+              await page.waitForTimeout(1000)
+              let stage=await shot('stage')
+              await page.touchscreen.tap(238,730)
+              await page.waitForTimeout(2000)
+              let play=await shot('play')
+              await page.touchscreen.tap(36,73)
+              await page.waitForTimeout(900)
+              let pause=await shot('pause')
+              if(map.length<6000||map.equals(stage)||stage.equals(play)||play.equals(pause))throw Error('Screen did not respond')
+            } catch(e) {
+              await page.screenshot({path:'views/failure.png'})
+              throw e
+            } finally { await browser.close() }
+          })().catch(e=>{console.error(e);process.exit(1)})
+          JS
+          xvfb-run -a node test.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: WebKit
+          path: views/
