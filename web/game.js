@@ -115,6 +115,7 @@ function usePU(id){pu[id]--;store.set('bf-pu',pu);renderPU()}
 $('pu').onclick=e=>{
  const id=e.target.closest('button')?.dataset.pu
  if(!id||S.state!=='play'||paused)return
+ if(mode==='sprint')return hint('Sprint uses no helpers')
  if(mode==='trial'||family.school)return hint('Practice · helpers are saved for story mode')
  if(mode==='cup')return hint(label('cup'))
  if(!pu[id])return hint(t('none'))
@@ -157,7 +158,7 @@ function advance(dt){
  if(status==='win'){win();return}
  S.stuck=status==='stuck'?S.stuck+dt:0
  if(S.stuck>.6){
-  if(mode!=='trial'&&mode!=='cup'&&pu.shd&&!S.shielded){
+  if(mode!=='sprint'&&mode!=='trial'&&mode!=='cup'&&pu.shd&&!S.shielded){
    S.shielded=true;usePU('shd');F.expand(S);S.stuck=0;renderUI();hint(t('saved'))
   }else lose()
  }
@@ -174,10 +175,14 @@ function drawMarkers(c){
  mark(S.r.key,'🔑',17);mark(S.r.hive,'🍯',17)
  c.restore()
 }
-let last=performance.now()
+let sprintTime=0,last=performance.now()
 function loop(now){
  const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now
  if(!paused&&S.state!=='map'){
+  if(mode==='sprint'&&S.state==='play'){
+   sprintTime+=dt*speed
+   $('lvl').textContent='Sprint '+S.lv+'/3 • '+sprintTime.toFixed(1)+'s'
+  }
   if(S.freeze>0)S.freeze-=dt
   else for(let tick=0;tick<speed&&S.state==='play';tick++)advance(dt)
   crumbsStep(dt);draw()
@@ -187,7 +192,8 @@ function loop(now){
 const button=(id,text,alt=true)=>'<button class="big '+(alt?'alt':'')+'" id="'+id+'">'+text+'</button>'
 function win(){
  S.state='win'
- const story=mode==='story',st=S.extra||S.shielded?1:S.help?2:3
+ const story=mode==='story'
+ let st=S.extra||S.shielded?1:S.help?2:3
  const prev=stars[S.lv]||0,gotKey=story&&st===3&&prev<3
  let gain=0
  if(story){
@@ -199,24 +205,38 @@ function win(){
   gain=5+Math.max(0,st-prev)*10+Math.floor(S.lv/10)*5+(!prev&&S.lv%10===0?75:0)
  }
  const reward=recordWin(st)
+ if(mode==='sprint'){
+  reward.note=sprintTime.toFixed(1)+' s'
+  if(S.lv===3){
+   st=sprintTime<=60?3:sprintTime<=90?2:1
+   family.best=Math.min(family.best||Infinity,sprintTime)
+   reward.note+=' • Best '+family.best.toFixed(1)+' s'
+   if(family.sprintDay!==Feast.day()){family.sprintDay=Feast.day();gain=30}
+   saveFamily()
+  }
+ }
  gain=(gain+reward.bonus)*(S.x2?2:1)
  setCoins(coins+gain);updateHud();if(!reduced)confetti()
  beep(660,.1);setTimeout(()=>beep(990,.2),130)
- const next=story&&S.lv<ALL&&openLevel(S.lv+1)
+ const next=mode==='sprint'?S.lv<3:story&&S.lv<ALL&&openLevel(S.lv+1)
  setTimeout(()=>{
   show('<div class="rays"></div>'+hero('happy','jump')+'<h2>'+t(story&&!next?'champ':'wellDone')+'</h2>'+starRow(st)+'<p>'+t('ate',S.name)+' '+reward.note+'</p><div class="gain"><span class="coin">+'+gain+'</span>'+(gotKey?' <span class="keyi">+1</span>':'')+'</div>'+button('next',next?t('next'):story?t('map'):tr('التحديات','Challenges'),false)+(st<3?button('again',t('again')):'')+button('invite',tr('تحدَّ صديقًا','Challenge a friend'))+(next?button('tomap',t('map')):''))
-  const proceed=()=>{if(next)play(S.lv+1);else {const modeBefore=mode;openMap();if(modeBefore==='trial')showTrials();else if(!story)hub()}}
+  const proceed=()=>{if(next)play(S.lv+1,mode);else {const modeBefore=mode;openMap();if(modeBefore==='trial')showTrials();else if(!story)hub()}}
   $('next').onclick=()=>{
-   if(story&&family.ads&&!noBreaks()&&family.clears%catalog.breakEvery===0)videoDemo('break',proceed)
+   if(story&&family.ads&&!noBreaks()&&!S.rewarded&&family.clears%catalog.breakEvery===0)videoDemo('break',proceed)
    else proceed()
   }
-  if(story&&family.ads&&!family.school&&!S.x2){
+  if(story&&family.ads&&!family.school&&!S.x2&&!S.rewarded){
    $('next').insertAdjacentHTML('afterend',button('double','Optional clip • Double coins'))
    rewarded('double','double',()=>{setCoins(coins+gain);$('panel').querySelector('.gain .coin').textContent='+'+gain*2})
   }
-  if($('again'))$('again').onclick=()=>play(S.lv,mode)
+  if($('again'))$('again').onclick=()=>{
+   if(mode==='sprint'){sprintTime=0;play(1,mode)}
+   else play(S.lv,mode)
+  }
   if($('tomap'))$('tomap').onclick=openMap
-  $('invite').onclick=()=>invite(S.lv)
+  if(family.school)$('invite').remove()
+  else $('invite').onclick=()=>invite(S.lv)
  },500)
 }
 function lose(){

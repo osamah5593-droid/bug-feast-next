@@ -2,8 +2,7 @@ extends RefCounted
 # Local test entitlements never represent App Store or Play transactions.
 var config=JSON.parse_string(FileAccess.get_file_as_string("res://family.json"))
 var data={"orders":[],"vip":0,"last_spin":-1,"days":0,"ads":false,"school":false,"clears":0}
-var preview=true
-var store_adapter
+const PREVIEW=true
 var prompt=""
 var expected=""
 var typed=""
@@ -139,11 +138,10 @@ func execute(task):
   var url=config.schools
   if url.begins_with("https://"): OS.shell_open(url)
  elif task=="checkout":
-  if preview: grant(chosen)
-  elif store_adapter: store_adapter.buy(chosen)
+  if PREVIEW: grant(chosen)
 
 func grant(id):
- if not products.has(id) or data.school: return
+ if not PREVIEW or not products.has(id) or data.school: return
  if id.begins_with("coins_"): p.coins+=int(id.get_slice("_",1))
  elif id=="vip":
   if vip(): return
@@ -163,7 +161,7 @@ func grant(id):
  if id.begins_with("world_"): g.page=(int(id.right(1))-1)*4
  elif id=="all_worlds": g.page=4
  celebrate()
- g.say("Preview applied • No charge" if preview else "Purchase applied")
+ g.say("Preview applied • No charge")
 
 func on_win():
  if g.mode!="story": return
@@ -176,6 +174,8 @@ func on_win():
 
 func begin_clip(kind):
  if not data.ads or data.school or g.mode!="story": return
+ if kind=="retry" and (g.screen!="loss" or g.expanded): return
+ if kind in ["break","double"] and g.screen!="win": return
  if kind=="break" and (not due or quiet()): return
  if kind!="break" and rewarded: return
  due=false

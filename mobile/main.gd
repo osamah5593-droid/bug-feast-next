@@ -16,6 +16,7 @@ var lv=1
 var mode="story"
 var screen="map"
 var lobby=true
+var sprint_time=0.0
 var tremor=0.0
 var tab="skin"
 var page=0
@@ -186,6 +187,9 @@ func action(id):
  match key:
   "trials": change("trials")
   "trial": start(int(arg),"trial")
+  "sprint":
+   sprint_time=0.0
+   start(1,"sprint")
   "levels":
    lobby=false
    home()
@@ -206,7 +210,8 @@ func action(id):
    if family.due and not family.quiet():
     family.begin_clip("break")
     return
-   if mode=="story" and lv<100 and family.allowed(lv+1): start(lv+1)
+   if mode=="sprint" and lv<3: start(lv+1,"sprint")
+   elif mode=="story" and lv<100 and family.allowed(lv+1): start(lv+1)
    elif mode=="story": home()
    elif mode=="trial": change("trials")
    else: change("quests")
@@ -295,7 +300,7 @@ func choose(k):
  toast_time=0
 
 func helper(id):
- if mode=="trial": return say("Practice saves helpers for story mode")
+ if mode=="sprint": return say("Sprint uses no helpers")
  if family.data.school or mode=="trial": return say("Practice uses no helpers")
  if mode=="cup": return say("No helpers in the Weekly Cup")
  if p.pu[id]<1: return say("Find more helpers in the shop")
@@ -321,6 +326,18 @@ func helper(id):
 func finish():
  medals=1 if expanded or shielded else (2 if helped else 3)
  earnings=profile.finish(mode,lv,medals,board.moves,doubled,stage_day)
+ if mode=="sprint":
+  profile.notice="Sprint %d/3   •   %.1f s"%[lv,sprint_time]
+  if lv==3:
+   var best=family.data.get("best",0.0)
+   if best<=0 or sprint_time<best: family.data.best=sprint_time
+   if family.data.get("sprint_day",-1)!=profile.day():
+    family.data.sprint_day=profile.day()
+    earnings=30
+    p.coins+=30
+   medals=3 if sprint_time<=60 else (2 if sprint_time<=90 else 1)
+   profile.notice="%.1f s   •   Best %.1f s"%[sprint_time,family.data.best]
+   profile.save()
  family.on_win()
  change("win")
  audio.tone(84)
@@ -343,6 +360,7 @@ func _process(dt):
   flights[i][1]+=dt
   if flights[i][1]>.36: flights.remove_at(i)
  if screen=="play":
+  if mode=="sprint": sprint_time+=dt*(2 if twice else 1)
   board.tick(dt,twice)
   for event in board.events:
    var i=event[1]
@@ -370,7 +388,7 @@ func _process(dt):
    dirty=false
   if board.state=="win": finish()
   elif board.state=="stuck":
-   if mode not in ["cup","trial"] and p.pu.shd>0 and not shielded:
+   if mode not in ["cup","trial","sprint"] and p.pu.shd>0 and not shielded:
     p.pu.shd-=1
     shielded=true
     board.extra_slot()
@@ -543,8 +561,8 @@ func draw_game():
  landscape(world,false)
  button("pause","II",14,53,45,42)
  rect(77,53,236,42,INK,20)
- var title={"story":"LEVEL","cup":"CUP","daily":"DAILY","friend":"FRIEND","trial":"PRACTICE"}[mode]
- label("%s %d   /   %s"%[title,lv,levels[lv-1].e],195,74,16,WHITE,true,215)
+ var title={"sprint":"SPRINT","story":"LEVEL","cup":"CUP","daily":"DAILY","friend":"FRIEND","trial":"PRACTICE"}[mode]
+ label(("SPRINT  %d/3    •    %.1f s"%[lv,sprint_time]) if mode=="sprint" else ("%s %d   /   %s"%[title,lv,levels[lv-1].e]),195,74,16,WHITE,true,215)
  button("time","2x",331,53,45,42,HONEY if twice else WHITE)
  rect(38,108,270,10,INK,5)
  var progress=1.0-float(board.left)/(board.n*board.n)
@@ -635,11 +653,15 @@ func dialog():
   for k in 3: star(Vector2(144+51*k,325+abs(k-1)*6),25,HONEY if k<medals else Color("d3cdca"))
   label(levels[lv-1].e+"  /  +%d coins"%earnings,195,381,19)
   label(profile.notice if profile.notice else ("Mastered!" if medals==3 else "Try again without helpers"),195,410,15,MUTED)
-  button("go",("Next stage" if lv<100 else "Finish") if mode=="story" else ("Try new stages" if mode=="trial" else "Challenges"),46,442,298,53,CORAL,WHITE)
+  var go_label="Challenges"
+  if mode=="story": go_label="Next stage" if lv<100 and family.allowed(lv+1) else "Map"
+  if mode=="trial": go_label="Try new stages"
+  if mode=="sprint" and lv<3: go_label="Next sprint puzzle"
+  button("go",go_label,46,442,298,53,CORAL,WHITE)
   if mode=="story" and family.data.ads and not family.rewarded and not doubled and not family.data.school:
    button("ad:double","Optional clip • Double coins",46,510,298,44,HONEY)
   elif not family.data.school: button("friend","Challenge a friend",46,510,298,44)
-  button("retry","Replay",46,572,142,44)
+  button("sprint" if mode=="sprint" else "retry","New sprint" if mode=="sprint" else "Replay",46,572,142,44)
   button("home","Map",202,572,142,44)
  elif screen=="loss":
   label("No box can eat from here.",195,340,18)
@@ -684,7 +706,7 @@ func journal():
    button("parents","Grown-ups",40,461,310,53,HONEY)
    if not family.data.school: button("cloud","Cloud saves",40,602,310,44)
    label("Your progress is saved on this device.",195,568,14,MUTED)
-   label("BUG FEAST    /    3.0",195,673,13,MUTED)
+   label("BUG FEAST    /    FAMILY",195,673,13,MUTED)
   "album":
    label("%d of 100 pictures"%p.stars.size(),195,169,15,MUTED)
    for i in 12:
@@ -744,8 +766,11 @@ func journal():
    button("daily","Daily puzzle   /   "+("Done" if l.daily else "+60"),40,350,310,54,CORAL,WHITE)
    button("cup","Weekly Cup    %d/7"%l.cup.size(),40,423,310,54,PURPLE,WHITE)
    button("friend","Play a friend",40,496,310,54)
-   button("cloud","Cloud saves",40,569,310,54)
-   label("Challenges refresh at midnight UTC.",195,673,14,MUTED)
+   if not family.data.school:
+    button("sprint","3-puzzle sprint   /   "+("Done" if family.data.get("sprint_day",-1)==profile.day() else "+30"),40,569,310,54,HONEY)
+    label("3 stars in 60s • 2 in 90s • Finish for 1",195,660,15,MUTED)
+    if family.data.has("best"): label("Best %.1f s"%family.data.best,195,693,15,PURPLE)
+   else: label("Classroom practice • All levels open",195,606,15,MUTED)
   "friend":
    label("Choose a stage or enter its number.",195,190,15,MUTED)
    label("BF-%03d"%friend,195,247,36,PURPLE)

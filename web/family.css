@@ -43,3 +43,7 @@
 .lobby #heroBtn:after{content:'Heroes'}
 @media(max-height:700px){.lobby #worlds{top:72%}.lobby #tryStages{top:calc(72% + 56px)}#wordmark{top:19%}.lobby #mapBot{top:52%}#lobbyHero{bottom:50%;width:16vh}}
 @media(max-width:360px){#map:not(.lobby) #tryStages{left:58%;font-size:14px;padding-inline:15px}.lobby #mapBot{gap:7px;padding-inline:8px}#mapBot #playBtn{font-size:17px}}
+/* Rotated number labels extend outside the circle on WebKit. Only the button should handle taps. */
+.spinner,.spinner *{pointer-events:none}
+#disk{overflow:hidden}
+#spin{position:relative;z-index:1}

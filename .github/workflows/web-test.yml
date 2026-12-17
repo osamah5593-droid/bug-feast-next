@@ -29,6 +29,11 @@ jobs:
             page.on('console',m=>console.log(m.text().slice(0,240)))
             try{
               let url='https://osamah5593-droid.github.io/bug-feast-next/'
+              for(let attempt=0;attempt<25;attempt++){
+                const index=await page.request.get(url+'next/?check='+Date.now())
+                if((await index.text()).includes('family-sprint'))break
+                await page.waitForTimeout(5000)
+              }
               const res=await page.goto(url,{timeout:90000})
               console.log('Page status',res.status())
               if(!res.ok()) throw Error('Game not published')
@@ -97,6 +102,13 @@ jobs:
               await tap('#dismiss')
               await tap('#worlds')
               await shot('worlds')
+              await tap('#hubBtn')
+              await tap('#sprint')
+              await page.waitForTimeout(700)
+              assert.match(await page.locator('#lvl').innerText(),/Sprint 1/)
+              await shot('sprint')
+              await tap('#pause')
+              await tap('#home')
               await tap('#worlds')
               await page.locator('#tryStages').tap()
               await page.waitForTimeout(600)

@@ -34,7 +34,8 @@ const CHEST=o=>`<svg viewBox="0 0 130 100">${o?'<g fill="#ffe066" opacity=".75">
 function showChest(){
  if(family.school)return
  if(keys<3){show(`${CHEST(0)}<h2>${t('chestT')}</h2><div class="gain"><span class="keyi">${keys} / 3</span></div><p>${t('chestP')}</p><button class="big alt" id="close">${t('back')}</button>`);$('close').onclick=hide;return}
- show(`${CHEST(0)}<h2>${t('chestT')}!</h2><div class="gain"><span class="keyi">3 / 3</span></div><p>90 coins + 1 magnet</p><button class="big" id="open">${t('open')}</button>`);
+ show(`${CHEST(0)}<h2>${t('chestT')}!</h2><div class="gain"><span class="keyi">3 / 3</span></div><p>90 coins + 1 magnet</p><button class="big" id="open">${t('open')}</button><button class="big alt" id="close">Back</button>`);
+ $('close').onclick=hide;
  $('open').onclick=()=>{keys-=3;store.set('bf-keys',keys);const c=90,p=PU[0];setCoins(coins+c);pu[p[0]]++;store.set('bf-pu',pu);
   [523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.15),i*110));
   show(`${CHEST(1)}<h2>${t('wow')}</h2><div class="gain"><span class="coin">+${c}</span> &nbsp; ${p[3].replace('<svg','<svg width="30" height="30" style="vertical-align:-8px"')} +1</div><button class="big" id="close">${t('nice')}</button>`);$('close').onclick=()=>{hide();drawMap(true)}}}

@@ -43,6 +43,13 @@ func exercise():
  scene.action("gate:ok")
  check(scene.screen=="map","wrong answer closes gate")
  scene.action("parents")
+ scene.family.expires=Time.get_ticks_msec()-1
+ scene.family.tick(0.1)
+ check(scene.screen=="map" and scene.family.pending=="","expired action cleared")
+ scene.action("parents")
+ scene.family.leave()
+ check(scene.screen=="map" and scene.family.expected=="","background cancels parent gate")
+ scene.action("parents")
  solve()
  await show_frame()
  check(scene.screen=="family","adult entry")
@@ -99,6 +106,20 @@ func exercise():
  scene.start(96)
  check(scene.mode=="trial","classroom practice")
  scene.family.data.school=false
+ scene.home()
+ scene.action("sprint")
+ for n in [1,2,3]:
+  check(scene.mode=="sprint" and scene.lv==n,"sprint order")
+  scene.sprint_time=n*19
+  scene.finish()
+  await show_frame()
+  scene.action("go")
+ check(scene.family.data.best==57 and scene.earnings==30 and scene.medals==3,"sprint reward")
+ scene.action("sprint")
+ scene.sprint_time=97
+ scene.start(3,"sprint")
+ scene.finish()
+ check(scene.family.data.best==57 and scene.earnings==0 and scene.medals==1,"sprint replay")
  scene.home()
  scene.p.level=100
  for lv in [1,2,3,10,21,25,41,46,61,65,81,84,100]:

@@ -42,8 +42,10 @@ function hub(){
  show('<h2>'+tr('التحديات','Challenges')+'</h2><p class="note">'+tr('سلسلة الفوز ','Win streak ')+j.run+'</p>'+
  '<p>'+tr('اليوم · فز بثلاث مراحل مختلفة','Today · clear 3 distinct stages')+' '+Math.min(3,j.wins.length)+'/3 · +45</p>'+
  '<p>'+tr('الأسبوع · ٧ مراحل بثلاث نجوم','Week · master 7 distinct stages')+' '+Math.min(7,j.perfect.length)+'/7 · +150</p>'+
+ (family.school?'':button('sprint','3-puzzle sprint '+(family.sprintDay===Feast.day()?'✓':'+30'))+'<p>3 stars in 60s • 2 in 90s • Finish for 1'+(family.best?' · Best '+family.best.toFixed(1)+' s':'')+'</p>')+
  button('puzzle',tr('تحدي اليوم','Daily puzzle')+(j.daily?' ✓':' +60'),false)+button('cup',tr('بطولة الأسبوع','Weekly cup')+' · '+Object.keys(j.cup).length+'/7')+
  button('friend',tr('تحدي صديق','Friend challenge'))+(remote&&!family.school?button('cloud','Cloud saves'):'')+button('back',t('back')))
+ if($('sprint'))$('sprint').onclick=()=>{sprintTime=0;play(1,'sprint')}
  $('puzzle').onclick=()=>play(Feast.daily(),'daily')
  $('cup').onclick=cupView;$('friend').onclick=()=>invite(Math.min(ALL,level));if($('cloud'))$('cloud').onclick=()=>askParent(cloud);$('back').onclick=hide
 }
