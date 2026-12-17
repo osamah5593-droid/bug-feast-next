@@ -14,10 +14,16 @@ const Feast = (() => {
   function create(L) {
     const {N,g,c,s,rule:r={}}=L
     const grid=decode(g,N), left=grid.length
-    const cols=c.map((col,k)=>col.map(([c,n])=>({c,n,left:n,col:k,fly:0,cool:0})))
+    // Each fragment keeps the launch interval of its original colour.
+    const totals=new Uint16Array(24)
+    for(const [color,n] of c.flat())totals[color]+=n
+    const cols=c.map((col,k)=>col.map(([c,n,tag])=>({
+      c,n,left:n,col:k,fly:0,cool:0,pace:totals[c],linked:tag==='link'
+    })))
     if(r.duo!=null){
-      const col=cols[r.duo], [next]=col.splice(1,1)
-      col[0].next=next
+      const [k,j]=r.duo
+      const col=cols[k]
+      col[j].next=col.splice(j+1,1)[0]
     }
     const slots=Array(s).fill(null)
     const p={L,N,grid,cols,slots,left,sc:s,r,done:0,key:false,hive:false,
@@ -38,8 +44,8 @@ const Feast = (() => {
   function group(p,k){
     const b=p.cols[k]?.[0]
     if(!b)return []
-    if(!p.r.link?.includes(b.c))return [b]
-    const pair=p.cols.map(col=>col[0]).filter(x=>x&&p.r.link.includes(x.c))
+    if(!b.linked)return [b]
+    const pair=p.cols.map(col=>col[0]).filter(x=>x?.linked)
     return pair.length===2?pair:[]
   }
   function reason(p,k){
@@ -64,7 +70,7 @@ const Feast = (() => {
   function expand(p){p.slots.push(null);p.sc++}
   function wake(p){
     // Move an inactive box to its original column. Paired boxes stay together.
-    const i=p.slots.findIndex(b=>b&&!b.fly&&!ready(p,b)&&!p.r.link?.includes(b.c))
+    const i=p.slots.findIndex(b=>b&&!b.fly&&!ready(p,b)&&!b.linked)
     if(i<0)return false
     const b=p.slots[i]
     p.cols[b.col].unshift(b)
@@ -93,7 +99,8 @@ const Feast = (() => {
     for(let j=0;j<p.slots.length;j++){
       const b=p.slots[j]
       if(!b)continue
-      const q=p.edge[b.c], n=Math.min(budget,q.length)
+      const q=p.edge[b.c], n=Math.min(budget,q.length,b.left)
+      if(p.priority)q.sort((a,b)=>p.priority[b]-p.priority[a])
       for(let u=0;u<n;u++){
         const i=q.pop()
         if(!p.armor.has(i))b.left--
@@ -141,7 +148,7 @@ const Feast = (() => {
       if(!b)continue
       b.cool-=dt
       for(let k=0;k<8&&b.cool<=0&&b.left>b.fly;k++){
-        if(send(b))b.cool+=Math.max(.006,Math.min(.07,4/b.n))
+        if(send(b))b.cool+=Math.max(.006,Math.min(.07,4/b.pace))
         else b.cool=.15
       }
       if(b.cool<-.1)b.cool=0
@@ -151,9 +158,12 @@ const Feast = (() => {
       p.royalCool=(p.royalCool||0)-dt
       if(p.royalCool<=0){
         p.royalCool=.07
+        const sent=new Set()
         for(const box of [...p.slots,...p.cols.flat()]){
           if(!box)continue
-          for(const b of [box,box.next])if(b&&b.left-b.fly>1)send(b,true)
+          for(const b of [box,box.next]){
+            if(b&&!sent.has(b.c)&&b.left-b.fly>1&&send(b,true))sent.add(b.c)
+          }
         }
       }
     }
@@ -179,7 +189,7 @@ const Feast = (() => {
     return p.bugs.length?'busy':status(p)
   }
   function verify(L,moves){
-    if(!Array.isArray(moves)||moves.length>24)return false
+    if(!Array.isArray(moves)||moves.length>L.c.reduce((sum,col)=>sum+col.length,0))return false
     const p=create(L)
     for(const k of moves){
       if(!Number.isInteger(k)||k<0||k>3||!launch(p,k))return false

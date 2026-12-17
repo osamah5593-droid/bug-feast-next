@@ -53,7 +53,7 @@ function advice(){
 }
 function box(b,k,front){
  const r=S.r,hidden=!front&&r.mystery
- const mark=hidden?'':r.link?.includes(b.c)?'🔗':r.lock===b.c&&!S.key?'🔒':r.ice===b.c&&S.done<2?'❄':''
+ const mark=hidden?'':b.linked?'🔗':r.lock===b.c&&!S.key?'🔒':r.ice===b.c&&S.done<2?'❄':''
  const color=hidden?'#8172ae':PAL[b.c]
  const duo=!hidden&&b.next?'background:linear-gradient(115deg,'+color+' 52%,'+PAL[b.next.c]+' 53%)':''
  return '<button class="box" style="--c:'+color+';'+duo+'" data-col="'+k+'" '+(front?'aria-label="'+mark+' '+t('boxA',b.left)+'"':'disabled aria-hidden="true"')+'><b>'+(hidden?'?':b.left)+'</b>'+(mark?'<small>'+mark+'</small>':front?BUG_ICON:'')+'</button>'
@@ -263,8 +263,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&S.state===
 async function start(){
  catalog=await fetch('family.json').then(r=>r.json())
  refreshFamily()
- LEVELS=await fetch('levels.json').then(r=>r.json())
- tutorials=await fetch('guide.json').then(r=>r.json())
+ LEVELS=await fetch('levels.json?v=split30').then(r=>r.json())
+ tutorials=await fetch('guide.json?v=split30').then(r=>r.json())
  ALL=LEVELS.length;level=Math.max(1,Math.min(ALL+1,level||1))
  build(Math.min(level,ALL));openMap()
  const friend=Number(new URLSearchParams(location.search).get('challenge'))

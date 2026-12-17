@@ -40,6 +40,8 @@ All 100 original pixel pictures are here. The first three stages teach colour ma
 | 61–80 | Coral Cove | Ice and double-hit armour |
 | 81–100 | Starfall Sky | Combinations of earlier mechanics |
 
+Each colour is divided into boxes of at most 30. The four queues differ in length by at most one playable box. Split colours appear in multiple columns and each stage opens with more than one colour. Linked boxes count as two tray slots. Both halves of a two-colour box together fit the same cap. The flight speed and the original launch interval per colour are preserved. More taps are needed to finish a picture.
+
 Every tenth stage has a honey hive, an extra slot to earn, and a first-clear bonus. Collect keys with three-star clears and spend three keys on a chest. The magnet and royal helper cap a run at two stars. An emergency slot or automatic shield caps it at one. Jade unlocks after five consecutive story wins, Aurora after 25 three-star stages.
 
 The album, coin shop, daily gifts, daily puzzle, daily and weekly quests, win streak, friend codes and seven-round weekly cup work offline. A friend can enter the numeric part of a code such as BF-042 in Challenges. Challenges do not unlock story stages. Challenges and spins reset at midnight UTC, with a new cup each Monday. The lightweight browser edition uses the device calendar for daily gifts.

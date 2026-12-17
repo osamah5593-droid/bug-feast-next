@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict')
 const {makeServer}=require('../server')
-const F=require('../tools/solver'),levels=require('../mobile/levels.json'),{analyze}=require('../tools/balance')
+const F=require('../tools/solver'),routes=require('../tools/routes.json')
 const server=makeServer(':memory:')
 server.listen(0,'127.0.0.1',async()=>{
  try{
@@ -9,13 +9,13 @@ server.listen(0,'127.0.0.1',async()=>{
   assert.equal((await fetch(base+'/')).status,200)
   assert.equal((await fetch(base+'/server.js')).status,404)
   const {key}=await (await post('new')).json()
-  const save={level:2,stars:{1:3},log:{run:3,cup:{}},pu:{mag:1,x2:1,shd:1,queen:1}}
+  const save={level:2,stars:{1:3},log:{run:3,cup:{100:routes[99]}},pu:{mag:1,x2:1,shd:1,queen:1}}
   assert.equal((await post('load')).status,401)
   assert.equal((await post('save',{rev:0,save},key)).status,200)
   assert.deepEqual(await (await post('load',{},key)).json(),{save,rev:1})
   assert.equal((await post('save',{rev:0,save},key)).status,409)
   assert.equal((await post('save',{rev:1,save:{coins:'bad'}},key)).status,400)
-  const week=F.week(),n=F.cup()[0],entry={week,rounds:{[n]:analyze(levels[n-1]).path}}
+  const week=F.week(),n=F.cup()[0],entry={week,rounds:{[n]:routes[n-1]}}
   assert.equal((await post('score',{week,rounds:{[n]:[]}},key)).status,422)
   for(let i=0;i<2;i++){
    const result=await (await post('score',entry,key)).json()

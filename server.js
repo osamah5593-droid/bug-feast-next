@@ -9,7 +9,8 @@ const record=x=>!!x&&typeof x==='object'&&!Array.isArray(x)
 const list=(x,f)=>Array.isArray(x)&&x.every(f)
 const nums=x=>list(x,n=>integer(n,100))
 const palettes=['cap','lilac','peach','sunset','nova','classic','wood','ocean','candy','mint','night','gold','bee','star','ninja','crown','jade','aurora']
-const moves=m=>list(m,n=>integer(n,3))&&m.length<=24
+const maxMoves=Math.max(...levels.map(l=>l.c.flat().length))
+const moves=m=>list(m,n=>integer(n,3))&&m.length<=maxMoves
 const byLevel=(x,fn)=>record(x)&&Object.entries(x).every(([k,v])=>/^(?:[1-9]\d?|100)$/.test(k)&&fn(v))
 const fields=(x,schema)=>record(x)&&Object.entries(x).every(([k,v])=>Object.hasOwn(schema,k)&&schema[k](v))
 function validSave(save){

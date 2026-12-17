@@ -31,7 +31,7 @@ jobs:
               let url='https://osamah5593-droid.github.io/bug-feast-next/'
               for(let attempt=0;attempt<25;attempt++){
                 const index=await page.request.get(url+'next/?check='+Date.now())
-                if((await index.text()).includes('family-sprint'))break
+                if((await index.text()).includes('split30'))break
                 await page.waitForTimeout(5000)
               }
               const res=await page.goto(url,{timeout:90000})
@@ -121,6 +121,10 @@ jobs:
               await page.locator('#pause').tap()
               await page.locator('#home').tap()
               await page.locator('#playBtn').tap()
+              const labels=await page.locator('#queue button b').allTextContents()
+              assert.equal(labels.length,12)
+              assert(labels.every(n=>Number(n)>=1&&Number(n)<=30))
+              await shot('four-columns')
               await page.locator('#queue button[data-col="2"]:enabled').tap()
               await page.waitForTimeout(2400)
               await shot('canvas')

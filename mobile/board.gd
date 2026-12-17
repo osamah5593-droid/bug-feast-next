@@ -25,7 +25,7 @@ var bugs := []
 var events := []
 var edge := []
 var revealed := PackedByteArray()
-var colors := {}
+var totals := {}
 var rng := RandomNumberGenerator.new()
 var state := "play"
 
@@ -58,11 +58,13 @@ func _init(level: Dictionary, number: int):
   for a in col:
    var b={"c":int(a[0]),"n":int(a[1]),"left":int(a[1]),"col":cols.size(),"cool":0.0,"fly":0}
    queue.append(b)
-   colors[b.c]=b
+   b.linked=a.size()>2 and a[2]=="link"
+   totals[b.c]=totals.get(b.c,0)+b.n
   cols.append(queue)
  if rule.has("duo"):
-  var q=cols[int(rule.duo)]
-  q[0].next=q.pop_at(1)
+  var q=cols[int(rule.duo[0])]
+  var index=int(rule.duo[1])
+  q[index].next=q.pop_at(index+1)
  revealed.resize(left)
  for i in 24: edge.append({})
  for i in n:
@@ -80,10 +82,7 @@ func point(i: int) -> Vector2:
  return Vector2(18+(i%n+0.5)*cell,18+(floori(float(i)/n)+0.5)*cell)
 
 func linked(b) -> bool:
- if not b: return false
- for k in rule.get("link",[]):
-  if int(k)==b.c: return true
- return false
+ return b!=null and b.linked
 
 func group(k: int) -> Array:
  if k<0 or k>=cols.size() or cols[k].is_empty(): return []
@@ -193,7 +192,7 @@ func step(dt: float):
   b.cool-=dt
   for k in 8:
    if b.cool>0 or b.left-b.fly<=0: break
-   if send(b,j): b.cool+=clampf(4.0/b.n,0.006,0.07)
+   if send(b,j): b.cool+=clampf(4.0/totals[b.c],0.006,0.07)
    else: b.cool=0.15
   if b.cool< -0.1: b.cool=0.0
  if queen_time>0:
@@ -201,8 +200,13 @@ func step(dt: float):
   queen_cool-=dt
   if queen_cool<=0:
    queen_cool=0.07
-   for b in colors.values():
-    if b.left-b.fly>1 and ready(b): send(b,-1,true)
+   var sent={}
+   for queue in [slots]+cols:
+    for box in queue:
+     if not box: continue
+     for b in [box,box.get("next")]:
+      if b and not sent.has(b.c) and b.left-b.fly>1 and ready(b) and send(b,-1,true):
+       sent[b.c]=true
  var live=[]
  for f in bugs:
   var aim=NEST if f.returning else f.goal
